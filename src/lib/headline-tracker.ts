@@ -193,6 +193,20 @@ export function detectSentimentShift(
 // ═══════════════════════════════════════════════════════════════
 
 /**
+ * Cache keys written by getHeadlineTracking. The tracked set is in-memory and
+ * changes on every new or retitled article, so cached results are dropped as
+ * soon as it changes instead of serving a stale list until the TTL expires.
+ */
+const trackingCacheKeys = new Set<string>();
+
+function invalidateTrackingCache(): void {
+  for (const key of trackingCacheKeys) {
+    newsCache.delete(key);
+  }
+  trackingCacheKeys.clear();
+}
+
+/**
  * Track a new article or update existing tracking
  */
 export function trackArticle(
@@ -218,6 +232,7 @@ export function trackArticle(
       lastChecked: now,
     };
     trackedHeadlines.set(url, tracked);
+    invalidateTrackingCache();
     
     return { isNew: true, hasChanged: false };
   }
@@ -238,6 +253,7 @@ export function trackArticle(
     existing.currentTitle = title;
     existing.lastChecked = now;
     trackedHeadlines.set(url, existing);
+    invalidateTrackingCache();
     
     return {
       isNew: false,
@@ -281,6 +297,7 @@ export async function getHeadlineTracking(options: {
   const cutoffTime = new Date(Date.now() - hours * 60 * 60 * 1000);
   
   const cacheKey = `headline:tracking:${hours}:${changesOnly}`;
+  trackingCacheKeys.add(cacheKey);
   
   return withCache(newsCache, cacheKey, 60, async () => {
     const tracked: HeadlineEvolution[] = [];
@@ -380,6 +397,7 @@ export function getArticleEvolution(url: string): HeadlineEvolution | null {
  */
 export function clearTracking(): void {
   trackedHeadlines.clear();
+  invalidateTrackingCache();
 }
 
 /**

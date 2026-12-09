@@ -270,6 +270,23 @@ describe('Headline Tracker', () => {
       expect(result.stats.totalTracked).toBe(0);
     });
 
+    it('should reflect articles tracked after an earlier result was cached', async () => {
+      const empty = await getHeadlineTracking({ hours: 24 });
+      expect(empty.tracked).toHaveLength(0);
+
+      trackArticle('https://example.com/late', 'Late Article', 'Source');
+      const afterTrack = await getHeadlineTracking({ hours: 24 });
+      expect(afterTrack.tracked).toHaveLength(1);
+
+      trackArticle('https://example.com/late', 'Late Article Retitled', 'Source');
+      const afterRetitle = await getHeadlineTracking({ hours: 24 });
+      expect(afterRetitle.tracked[0].currentTitle).toBe('Late Article Retitled');
+
+      clearTracking();
+      const afterClear = await getHeadlineTracking({ hours: 24 });
+      expect(afterClear.tracked).toHaveLength(0);
+    });
+
     it('should filter by changesOnly', async () => {
       trackArticle('https://example.com/1', 'Title 1', 'Source');
       trackArticle('https://example.com/2', 'Title 2', 'Source');
