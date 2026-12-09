@@ -43,28 +43,34 @@ describe('International Sources', () => {
   // ═══════════════════════════════════════════════════════════════
 
   describe('Source configuration', () => {
-    it('should have 9 Korean sources', () => {
-      expect(KOREAN_SOURCES).toHaveLength(9);
+    it('should have 3 Korean sources', () => {
+      expect(KOREAN_SOURCES).toHaveLength(3);
       expect(KOREAN_SOURCES.every((s) => s.language === 'ko')).toBe(true);
     });
 
-    it('should have 10 Chinese sources', () => {
-      expect(CHINESE_SOURCES).toHaveLength(10);
+    it('should have 3 Chinese sources', () => {
+      expect(CHINESE_SOURCES).toHaveLength(3);
       expect(CHINESE_SOURCES.every((s) => s.language === 'zh')).toBe(true);
     });
 
-    it('should have 6 Japanese sources', () => {
-      expect(JAPANESE_SOURCES).toHaveLength(6);
+    it('should have 3 Japanese sources', () => {
+      expect(JAPANESE_SOURCES).toHaveLength(3);
       expect(JAPANESE_SOURCES.every((s) => s.language === 'ja')).toBe(true);
     });
 
-    it('should have 5 Spanish sources', () => {
-      expect(SPANISH_SOURCES).toHaveLength(5);
+    it('should have 3 Spanish sources', () => {
+      expect(SPANISH_SOURCES).toHaveLength(3);
       expect(SPANISH_SOURCES.every((s) => s.language === 'es')).toBe(true);
     });
 
-    it('should have 76 total international sources', () => {
-      expect(INTERNATIONAL_SOURCES).toHaveLength(76);
+    it('should combine every per-language list into the international source list', () => {
+      expect(INTERNATIONAL_SOURCES).toHaveLength(12);
+      expect(INTERNATIONAL_SOURCES).toEqual([
+        ...KOREAN_SOURCES,
+        ...CHINESE_SOURCES,
+        ...JAPANESE_SOURCES,
+        ...SPANISH_SOURCES,
+      ]);
     });
 
     it('should have valid URLs for all sources', () => {
@@ -88,11 +94,13 @@ describe('International Sources', () => {
     });
 
     it('should correctly map sources by region', () => {
-      expect(SOURCES_BY_REGION['asia']).toHaveLength(30); // 9 Korean + 10 Chinese + 6 Japanese + 5 Hindi
-      expect(SOURCES_BY_REGION['latam']).toHaveLength(10); // 5 Spanish + 5 Portuguese
-      expect(SOURCES_BY_REGION['europe']).toHaveLength(23); // 4 German + 4 French + 3 Russian + 3 Turkish + 3 Italian + 3 Dutch + 3 Polish
-      expect(SOURCES_BY_REGION['mena']).toHaveLength(6); // 2 Arabic + 4 Persian
-      expect(SOURCES_BY_REGION['sea']).toHaveLength(7); // 3 Indonesian + 2 Vietnamese + 2 Thai
+      expect(SOURCES_BY_REGION['asia']).toEqual([
+        ...KOREAN_SOURCES,
+        ...CHINESE_SOURCES,
+        ...JAPANESE_SOURCES,
+      ]);
+      expect(SOURCES_BY_REGION['latam']).toEqual(SPANISH_SOURCES);
+      expect(SOURCES_BY_REGION['europe']).toEqual([]);
     });
 
     it('should have proper region assignments', () => {

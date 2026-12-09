@@ -14,6 +14,7 @@ import {
   getSourceColors,
   estimateReadTime,
   sourceGradients,
+  defaultGradient,
   sourceColors,
   sentimentColors,
 } from './cardUtils';
@@ -30,14 +31,13 @@ describe('cardUtils', () => {
       ];
       expectedSources.forEach((source) => {
         expect(sourceGradients[source]).toBeDefined();
-        expect(sourceGradients[source]).toContain('linear-gradient');
+        expect(sourceGradients[source]).toMatch(/^from-\S+ via-\S+ to-\S+$/);
       });
     });
 
-    it('should have valid CSS gradient format', () => {
+    it('should be Tailwind gradient stop classes (from, via, to)', () => {
       Object.values(sourceGradients).forEach((gradient) => {
-        expect(gradient).toMatch(/^linear-gradient\(/);
-        expect(gradient).toMatch(/deg/);
+        expect(gradient).toMatch(/^from-\S+ via-\S+ to-\S+$/);
       });
     });
   });
@@ -88,19 +88,17 @@ describe('cardUtils', () => {
     it('should return correct gradient for known source', () => {
       const gradient = getSourceGradient('CoinDesk');
       expect(gradient).toBe(sourceGradients['CoinDesk']);
-      expect(gradient).toContain('linear-gradient');
+      expect(gradient).toMatch(/^from-\S+ via-\S+ to-\S+$/);
     });
 
     it('should return default gradient for unknown source', () => {
       const gradient = getSourceGradient('Unknown Source');
-      expect(gradient).toBeDefined();
-      expect(gradient).toContain('linear-gradient');
+      expect(gradient).toBe(defaultGradient);
     });
 
     it('should handle empty string', () => {
       const gradient = getSourceGradient('');
-      expect(gradient).toBeDefined();
-      expect(gradient).toContain('linear-gradient');
+      expect(gradient).toBe(defaultGradient);
     });
 
     it('should be case-sensitive', () => {
