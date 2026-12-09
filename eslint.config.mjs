@@ -1,8 +1,12 @@
 import jsxA11y from "eslint-plugin-jsx-a11y";
+import nextPlugin from "@next/eslint-plugin-next";
 import tsParser from "@typescript-eslint/parser";
 import tsPlugin from "@typescript-eslint/eslint-plugin";
 
 const eslintConfig = [
+  {
+    ignores: [".next/**", "out/**", "coverage/**", "next-env.d.ts", "public/**"],
+  },
   {
     files: ["**/*.{ts,tsx}"],
     languageOptions: {
@@ -17,9 +21,13 @@ const eslintConfig = [
     },
     plugins: {
       "jsx-a11y": jsxA11y,
+      "@next/next": nextPlugin,
       "@typescript-eslint": tsPlugin,
     },
     rules: {
+      // Next.js rules referenced by inline eslint-disable comments in src/
+      "@next/next/no-img-element": "warn",
+
       // Accessibility rules
       "jsx-a11y/alt-text": "error",
       "jsx-a11y/anchor-has-content": "error",
