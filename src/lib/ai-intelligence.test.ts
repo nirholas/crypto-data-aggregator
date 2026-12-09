@@ -140,7 +140,9 @@ describe('AI Intelligence Engine', () => {
         },
       ];
 
-      const clusters = clusterSimilarArticles(articles, 0.3);
+      // The two headlines share 2 of 7 distinct words (Jaccard 0.29), so the
+      // threshold has to sit at or below that for them to count as one story.
+      const clusters = clusterSimilarArticles(articles, 0.25);
       expect(clusters.length).toBe(1);
       expect(clusters[0].articles.length).toBe(2);
     });

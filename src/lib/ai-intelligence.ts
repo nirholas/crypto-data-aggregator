@@ -110,16 +110,45 @@ export function clusterSimilarArticles(articles: NewsArticle[], threshold = 0.4)
 }
 
 /**
- * Simple Jaccard similarity for text comparison
+ * Words too common in headlines to say anything about whether two stories match.
+ */
+const SIMILARITY_STOP_WORDS = new Set([
+  'the', 'and', 'for', 'with', 'from', 'that', 'this', 'has', 'have', 'after',
+  'into', 'over', 'are', 'was', 'were', 'its', 'new', 'how', 'why', 'what',
+  'who', 'will', 'can', 'but', 'not', 'you', 'your', 'all', 'out', 'off',
+  'get', 'gets', 'than', 'then', 'also',
+]);
+
+/**
+ * Split text into comparable words: lowercase, punctuation removed (so "SEC,"
+ * and "SEC" match), at least 3 characters (so "ETF", "SEC" and "BTC" count),
+ * common stop words dropped.
+ */
+function tokenizeForSimilarity(text: string): Set<string> {
+  return new Set(
+    text
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      .split(/\s+/)
+      .filter(w => w.length >= 3 && !SIMILARITY_STOP_WORDS.has(w))
+  );
+}
+
+/**
+ * Jaccard similarity between the word sets of two texts
  */
 function calculateSimilarity(text1: string, text2: string): number {
-  const words1 = new Set(text1.toLowerCase().split(/\s+/).filter(w => w.length > 3));
-  const words2 = new Set(text2.toLowerCase().split(/\s+/).filter(w => w.length > 3));
-  
-  const intersection = new Set([...words1].filter(w => words2.has(w)));
+  const words1 = tokenizeForSimilarity(text1);
+  const words2 = tokenizeForSimilarity(text2);
   const union = new Set([...words1, ...words2]);
-  
-  return intersection.size / union.size;
+  if (union.size === 0) return 0;
+
+  let intersection = 0;
+  for (const word of words1) {
+    if (words2.has(word)) intersection++;
+  }
+
+  return intersection / union.size;
 }
 
 /**
