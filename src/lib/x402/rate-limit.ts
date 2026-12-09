@@ -93,6 +93,25 @@ export function checkRateLimit(identifier: string, limit: number): RateLimitResu
 }
 
 /**
+ * Build the standard X-RateLimit-* response headers for a rate limit result.
+ * A limit of -1 means the tier is unlimited.
+ */
+export function getRateLimitHeaders(result: RateLimitResult): Record<string, string> {
+  if (result.limit === -1) {
+    return {
+      'X-RateLimit-Limit': 'unlimited',
+      'X-RateLimit-Remaining': 'unlimited',
+    };
+  }
+
+  return {
+    'X-RateLimit-Limit': String(result.limit),
+    'X-RateLimit-Remaining': String(Math.max(0, result.remaining)),
+    'X-RateLimit-Reset': String(Math.ceil(result.resetAt / 1000)),
+  };
+}
+
+/**
  * Check rate limit for a specific API tier
  */
 export function checkTierRateLimit(apiKey: string, tier: ApiTier): RateLimitResult {

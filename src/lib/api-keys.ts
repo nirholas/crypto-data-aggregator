@@ -9,6 +9,7 @@
 
 import { kv } from '@vercel/kv';
 import { sendWebhook, webhookPayloads } from './webhooks';
+import { API_TIERS } from './x402/pricing';
 
 // ============================================================================
 // Edge-compatible crypto utilities (using Web Crypto API)
@@ -88,26 +89,25 @@ export interface RateLimitResult {
 // Configuration
 // ============================================================================
 
+/**
+ * API key limits and scopes. Derived from API_TIERS (the single tier
+ * definition in x402/pricing) so the two can never drift apart.
+ */
+function keyTier(id: 'free' | 'pro' | 'enterprise') {
+  const tier = API_TIERS[id];
+  return {
+    name: tier.name,
+    requestsPerDay: tier.requestsPerDay,
+    requestsPerMinute: tier.requestsPerMinute,
+    features: tier.permissions,
+  };
+}
+
 export const API_KEY_TIERS = {
-  free: {
-    name: 'Free',
-    requestsPerDay: 100,
-    requestsPerMinute: 10,
-    features: ['market:read', 'trending:read', 'search:read'],
-  },
-  pro: {
-    name: 'Pro',
-    requestsPerDay: 10000,
-    requestsPerMinute: 100,
-    features: ['market:read', 'market:premium', 'defi:read', 'historical:read', 'export:json'],
-  },
-  enterprise: {
-    name: 'Enterprise',
-    requestsPerDay: -1, // Unlimited
-    requestsPerMinute: 1000,
-    features: ['*'], // All permissions
-  },
-} as const;
+  free: keyTier('free'),
+  pro: keyTier('pro'),
+  enterprise: keyTier('enterprise'),
+};
 
 // Key prefixes for different tiers
 const KEY_PREFIXES = {

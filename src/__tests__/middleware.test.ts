@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import {
   generateRequestId,
   getClientIp,
@@ -23,24 +23,24 @@ import {
 import {
   checkRateLimit,
   resetRateLimit,
-  getRateLimitStatus,
-  checkMultipleRateLimits,
-  createRateLimitKey,
-  RateLimitError,
-  rateLimiter,
+  getUsage,
   checkRateLimitByRequest,
+  getRateLimitErrorResponse,
+  isRedisConfigured,
+  type TierConfig,
+} from '@/lib/ratelimit';
+import {
+  checkRateLimit as checkInMemoryRateLimit,
+  addRateLimitHeaders,
+  rateLimitResponse,
 } from '@/lib/rate-limit';
 
-// Mock Vercel KV
-vi.mock('@vercel/kv', () => ({
-  kv: {
-    zremrangebyscore: vi.fn().mockResolvedValue(0),
-    zcard: vi.fn().mockResolvedValue(0),
-    zadd: vi.fn().mockResolvedValue(1),
-    expire: vi.fn().mockResolvedValue(1),
-    del: vi.fn().mockResolvedValue(1),
-  },
-}));
+const REDIS_ENV_KEYS = [
+  'KV_REST_API_URL',
+  'KV_REST_API_TOKEN',
+  'UPSTASH_REDIS_REST_URL',
+  'UPSTASH_REDIS_REST_TOKEN',
+];
 
 // Helper to create mock NextRequest
 function createMockRequest(
@@ -411,105 +411,165 @@ describe('getRateLimitKey', () => {
   });
 });
 
-describe('createRateLimitKey', () => {
-  it('should create key with endpoint', () => {
-    const key = createRateLimitKey('free', '192.168.1.1', '/api/news');
-    expect(key).toBe('free:192.168.1.1:/api/news');
-  });
-
-  it('should create key without endpoint', () => {
-    const key = createRateLimitKey('global', '192.168.1.1');
-    expect(key).toBe('global:192.168.1.1');
-  });
-});
-
 // =============================================================================
-// DISTRIBUTED RATE LIMITING TESTS
+// DISTRIBUTED RATE LIMITING (@/lib/ratelimit, Upstash sliding window)
 // =============================================================================
 
-describe('checkRateLimit', () => {
+const FREE_TIER: TierConfig = { name: 'free', requestsPerDay: 1000, requestsPerMinute: 30 };
+const UNLIMITED_TIER: TierConfig = { name: 'enterprise', requestsPerDay: -1, requestsPerMinute: -1 };
+
+describe('distributed rate limiting without Redis configured', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    for (const key of REDIS_ENV_KEYS) vi.stubEnv(key, '');
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
-  it('should allow request when under limit', async () => {
-    const result = await checkRateLimit('test:key', 100, 3600);
-    
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it('reports Redis as not configured when no credentials are set', () => {
+    expect(isRedisConfigured()).toBe(false);
+  });
+
+  it('reports Redis as configured when Upstash credentials are set', () => {
+    vi.stubEnv('UPSTASH_REDIS_REST_URL', 'https://example.upstash.io');
+    vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', 'token');
+    expect(isRedisConfigured()).toBe(true);
+  });
+
+  it('fails open with the full tier allowance when Redis is missing', async () => {
+    const result = await checkRateLimit('test:key', FREE_TIER);
+
     expect(result.allowed).toBe(true);
-    expect(result.remaining).toBeLessThan(100);
+    expect(result.limit).toBe(1000);
+    expect(result.remaining).toBe(1000);
   });
 
-  it('should return correct limit in result', async () => {
-    const result = await checkRateLimit('test:key', 50, 3600);
-    
-    expect(result.limit).toBe(50);
-  });
-
-  it('should include reset timestamp', async () => {
+  it('sets a reset timestamp about one day ahead when failing open', async () => {
     const before = Date.now();
-    const result = await checkRateLimit('test:key', 100, 3600);
-    const after = Date.now() + 3600 * 1000;
-    
-    expect(result.resetAt).toBeGreaterThanOrEqual(before);
-    expect(result.resetAt).toBeLessThanOrEqual(after);
-  });
-});
+    const result = await checkRateLimit('test:key', FREE_TIER);
 
-describe('getRateLimitStatus', () => {
-  it('should return status without incrementing', async () => {
-    const status = await getRateLimitStatus('status:key', 100, 3600);
-    
-    expect(status.limit).toBe(100);
-    expect(typeof status.allowed).toBe('boolean');
+    expect(result.resetAt).toBeGreaterThanOrEqual(before + 86400000);
+    expect(result.resetAt).toBeLessThanOrEqual(Date.now() + 86400000);
   });
-});
 
-describe('checkMultipleRateLimits', () => {
-  it('should check multiple limits and return most restrictive', async () => {
-    const result = await checkMultipleRateLimits([
-      { key: 'test:1', limit: 100, window: 3600 },
-      { key: 'test:2', limit: 50, window: 3600 },
-    ]);
-    
+  it('never limits an unlimited tier', async () => {
+    const result = await checkRateLimit('test:key', UNLIMITED_TIER);
+
+    expect(result).toEqual({ allowed: true, remaining: -1, limit: -1, resetAt: 0 });
+  });
+
+  it('returns no usage and cannot reset without Redis', async () => {
+    expect(await getUsage('status:key', FREE_TIER)).toBeNull();
+    expect(await resetRateLimit('status:key', FREE_TIER)).toBe(false);
+  });
+
+  it('derives a request identifier and applies the free tier', async () => {
+    const request = createMockRequest('http://localhost/api/news', {
+      headers: { 'x-forwarded-for': '192.168.1.1' },
+    });
+    const result = await checkRateLimitByRequest(request);
+
     expect(result.allowed).toBe(true);
-    expect(typeof result.remaining).toBe('number');
+    expect(result.limit).toBe(1000);
+  });
+});
+
+describe('getRateLimitErrorResponse', () => {
+  it('returns a 429 with rate limit headers and a retryAfter', async () => {
+    const resetAt = Date.now() + 30000;
+    const response = getRateLimitErrorResponse({ allowed: false, remaining: 0, limit: 30, resetAt });
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get('X-RateLimit-Limit')).toBe('30');
+    expect(response.headers.get('X-RateLimit-Remaining')).toBe('0');
+    expect(response.headers.get('X-RateLimit-Reset')).toBe(String(resetAt));
+
+    const retryAfter = Number(response.headers.get('Retry-After'));
+    expect(retryAfter).toBeGreaterThan(0);
+    expect(retryAfter).toBeLessThanOrEqual(30);
+
+    const body = await response.json();
+    expect(body.error.code).toBe('RATE_LIMIT_EXCEEDED');
+    expect(body.error.retryAfter).toBe(retryAfter);
   });
 });
 
 // =============================================================================
-// IN-MEMORY RATE LIMITER TESTS
+// IN-MEMORY RATE LIMITER (@/lib/rate-limit, deprecated per-instance limiter)
 // =============================================================================
 
-describe('rateLimiter', () => {
+describe('in-memory rate limiter', () => {
   beforeEach(() => {
-    // Reset any existing rate limits
-    rateLimiter.reset('test:inmemory');
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
-  it('should allow requests under limit', async () => {
-    await expect(
-      rateLimiter.checkLimit('test:inmemory', 10, 60000)
-    ).resolves.not.toThrow();
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
-  it('should track remaining requests', () => {
-    const remaining = rateLimiter.getRemainingRequests('new:key', 100);
-    expect(remaining).toBe(100);
+  it('counts requests per client IP and decrements the remaining allowance', () => {
+    const request = createMockRequest('http://localhost/api/news', {
+      headers: { 'x-forwarded-for': '10.1.0.1' },
+    });
+
+    const first = checkInMemoryRateLimit(request);
+    const second = checkInMemoryRateLimit(request);
+
+    expect(first.allowed).toBe(true);
+    expect(first.limit).toBe(60);
+    expect(second.remaining).toBe(first.remaining - 1);
+    expect(second.resetTime).toBe(first.resetTime);
   });
 
-  it('should reset limit', () => {
-    rateLimiter.reset('test:reset');
-    const remaining = rateLimiter.getRemainingRequests('test:reset', 100);
-    expect(remaining).toBe(100);
-  });
-});
+  it('blocks a client after the per-minute limit is exhausted', () => {
+    const request = createMockRequest('http://localhost/api/news', {
+      headers: { 'x-forwarded-for': '10.1.0.2' },
+    });
 
-describe('RateLimitError', () => {
-  it('should include retryAfter property', () => {
-    const error = new RateLimitError(60);
-    
-    expect(error.retryAfter).toBe(60);
-    expect(error.name).toBe('RateLimitError');
-    expect(error.message).toBe('Rate limit exceeded');
+    let last = checkInMemoryRateLimit(request);
+    for (let i = 1; i < 60; i++) last = checkInMemoryRateLimit(request);
+    expect(last.allowed).toBe(true);
+    expect(last.remaining).toBe(0);
+
+    const blocked = checkInMemoryRateLimit(request);
+    expect(blocked.allowed).toBe(false);
+    expect(blocked.remaining).toBe(0);
+  });
+
+  it('keeps separate counters for different client IPs', () => {
+    const a = createMockRequest('http://localhost/api/news', { headers: { 'x-forwarded-for': '10.1.0.3' } });
+    const b = createMockRequest('http://localhost/api/news', { headers: { 'x-forwarded-for': '10.1.0.4' } });
+
+    checkInMemoryRateLimit(a);
+    checkInMemoryRateLimit(a);
+    const fresh = checkInMemoryRateLimit(b);
+
+    expect(fresh.remaining).toBe(59);
+  });
+
+  it('builds a 429 response with Retry-After', async () => {
+    const resetTime = Date.now() + 45000;
+    const response = rateLimitResponse({ allowed: false, remaining: 0, limit: 60, resetTime });
+
+    expect(response.status).toBe(429);
+    expect(Number(response.headers.get('Retry-After'))).toBeGreaterThan(0);
+    const body = await response.json();
+    expect(body.error).toBe('Rate limit exceeded');
+  });
+
+  it('adds rate limit headers to a response', () => {
+    const response = addRateLimitHeaders(NextResponse.json({ ok: true }), {
+      allowed: true,
+      remaining: 42,
+      limit: 60,
+      resetTime: 1700000000000,
+    });
+
+    expect(response.headers.get('X-RateLimit-Limit')).toBe('60');
+    expect(response.headers.get('X-RateLimit-Remaining')).toBe('42');
+    expect(response.headers.get('X-RateLimit-Reset')).toBe('1700000000000');
   });
 });

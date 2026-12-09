@@ -64,8 +64,12 @@ export interface TierConfig {
   price: number;
   priceDisplay: string;
   requestsPerDay: number;
+  /** Burst ceiling per minute. */
+  requestsPerMinute: number;
   rateLimit: string;
   features: string[];
+  /** Permission scopes granted to API keys of this tier. */
+  permissions: string[];
 }
 
 export const API_TIERS: Record<string, TierConfig> = {
@@ -75,8 +79,10 @@ export const API_TIERS: Record<string, TierConfig> = {
     price: 0,
     priceDisplay: 'Free',
     requestsPerDay: 100,
+    requestsPerMinute: 10,
     rateLimit: '100/day',
     features: ['Basic market data', 'Top 100 coins', 'Rate limited', 'Community support'],
+    permissions: ['market:read', 'trending:read', 'search:read'],
   },
   pro: {
     id: 'pro',
@@ -84,6 +90,7 @@ export const API_TIERS: Record<string, TierConfig> = {
     price: 29,
     priceDisplay: '$29/month',
     requestsPerDay: 10000,
+    requestsPerMinute: 100,
     rateLimit: '10,000/day',
     features: [
       'All endpoints',
@@ -92,6 +99,7 @@ export const API_TIERS: Record<string, TierConfig> = {
       'Webhooks (10 active)',
       'Priority support',
     ],
+    permissions: ['market:read', 'market:premium', 'defi:read', 'historical:read', 'export:json'],
   },
   enterprise: {
     id: 'enterprise',
@@ -99,6 +107,7 @@ export const API_TIERS: Record<string, TierConfig> = {
     price: 99,
     priceDisplay: '$99/month',
     requestsPerDay: -1,
+    requestsPerMinute: 1000,
     rateLimit: 'Unlimited',
     features: [
       'Unlimited requests',
@@ -109,6 +118,7 @@ export const API_TIERS: Record<string, TierConfig> = {
       'Dedicated support',
       'White-label options',
     ],
+    permissions: ['*'],
   },
 } as const;
 

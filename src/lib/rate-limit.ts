@@ -3,7 +3,15 @@ import { NextRequest, NextResponse } from 'next/server';
 /**
  * Simple rate limiter using in-memory store
  * For production, use Redis or similar
+ *
+ * @deprecated Use '@/lib/ratelimit' (Upstash sliding window, shared across
+ * instances). This in-memory limiter only counts requests per server instance.
  */
+if (process.env.NODE_ENV !== 'production') {
+  console.warn(
+    '[DEPRECATED] rate-limit.ts is deprecated. Use @/lib/ratelimit for distributed rate limiting.'
+  );
+}
 
 interface RateLimitEntry {
   count: number;
