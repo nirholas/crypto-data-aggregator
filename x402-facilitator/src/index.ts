@@ -4,7 +4,8 @@ import { secureHeaders } from 'hono/secure-headers';
 import { bodyLimit } from 'hono/body-limit';
 
 import { Facilitator } from './core/facilitator.js';
-import { loadConfig } from './config/env.js';
+import { env, loadConfig } from './config/env.js';
+import { getNonceStore } from './core/nonce-store.js';
 import { createVerifyRoute } from './routes/verify.js';
 import { createSettleRoute } from './routes/settle.js';
 import { createHealthRoute } from './routes/health.js';
@@ -15,7 +16,8 @@ import { rateLimitMiddleware } from './middleware/rateLimit.js';
 import { logger } from './utils/logger.js';
 
 const config = loadConfig();
-const facilitator = new Facilitator(config);
+const nonceStore = await getNonceStore(env.REDIS_URL);
+const facilitator = new Facilitator({ ...config, nonceStore });
 
 const app = new Hono();
 

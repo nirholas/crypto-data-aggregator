@@ -15,6 +15,8 @@ import type {
 } from '../types/index.js';
 import { ERC20_TRANSFER_WITH_AUTHORIZATION_ABI } from '../abi/erc20-permit.js';
 import { verifyPayment } from './verifier.js';
+import { checkRequirements } from './requirements.js';
+import { createMemoryNonceStore, type NonceStore } from './nonce-store.js';
 import { logger } from '../utils/logger.js';
 import { metrics } from '../utils/metrics.js';
 
@@ -55,10 +57,12 @@ export class Facilitator {
   private publicClients: Map<SupportedChainId, PublicClient> = new Map();
   private readonly address: Address;
   private inflightNonces: Set<string> = new Set();
+  private readonly settledNonces: NonceStore;
 
   constructor(config: FacilitatorConfig) {
     const account = privateKeyToAccount(config.privateKey);
     this.address = account.address;
+    this.settledNonces = config.nonceStore ?? createMemoryNonceStore();
 
     for (const chain of config.chains) {
       const viemChain = getViemChain(chain.chainId);
@@ -80,14 +84,35 @@ export class Facilitator {
 
   /**
    * Verify a payment without settling.
+   *
+   * Fails closed: a payment is only valid when it is bound to the merchant's
+   * requirements (chain, asset, payTo, amount, expiry), its authorization nonce
+   * has not already been settled here, and its signature, timing and balance check out.
    */
   async verify(
     payment: X402Payment,
-    _requirements?: PaymentRequirements,
+    requirements?: PaymentRequirements,
   ): Promise<VerifyResponse> {
     const start = Date.now();
 
     try {
+      const mismatch = requirements
+        ? checkRequirements(payment, requirements)
+        : 'Payment requirements are required to verify a payment';
+      if (mismatch) {
+        metrics.verifyRequests.inc({ valid: 'false' });
+        metrics.verifyLatency.observe(Date.now() - start);
+        logger.info({ reason: mismatch }, 'Payment does not satisfy requirements');
+        return { valid: false, isValid: false, invalidReason: mismatch };
+      }
+
+      if (await this.isSettled(payment)) {
+        metrics.verifyRequests.inc({ valid: 'false' });
+        metrics.verifyLatency.observe(Date.now() - start);
+        logger.info({ nonce: payment.authorization.nonce }, 'Authorization nonce already settled');
+        return { valid: false, isValid: false, invalidReason: 'Authorization already settled' };
+      }
+
       const result = await verifyPayment(payment);
 
       metrics.verifyRequests.inc({ valid: String(result.valid) });
@@ -169,6 +194,12 @@ export class Facilitator {
       });
 
       if (receipt.status === 'success') {
+        await this.settledNonces.set(
+          String(payment.chainId),
+          payment.authorization.from,
+          payment.authorization.nonce,
+          Number(payment.authorization.validBefore),
+        );
         metrics.settleSuccess.inc({ chainId: String(payment.chainId) });
         metrics.settleLatency.observe(Date.now() - start);
         return {
@@ -190,6 +221,14 @@ export class Facilitator {
     } finally {
       this.inflightNonces.delete(nonceKey);
     }
+  }
+
+  private isSettled(payment: X402Payment): Promise<boolean> {
+    return this.settledNonces.has(
+      String(payment.chainId),
+      payment.authorization.from,
+      payment.authorization.nonce,
+    );
   }
 
   private getNetworkForChain(chainId: SupportedChainId): string {

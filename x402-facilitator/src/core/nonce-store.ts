@@ -108,6 +108,13 @@ export async function getNonceStore(redisUrl?: string): Promise<NonceStore> {
   return _store;
 }
 
+/**
+ * Create a standalone in-memory nonce store (one process, lost on restart).
+ */
+export function createMemoryNonceStore(): NonceStore {
+  return new MemoryNonceStore();
+}
+
 /** For testing — reset the singleton */
 export function resetNonceStore(): void {
   _store = null;

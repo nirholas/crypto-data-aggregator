@@ -1,3 +1,4 @@
+import type { NonceStore } from '../core/nonce-store.js';
 import type { Address, Hex } from 'viem';
 
 export type { Address, Hex } from 'viem';
@@ -132,6 +133,11 @@ export interface HealthResponse {
 export interface FacilitatorConfig {
   /** Private key for the settlement wallet (hex with 0x prefix) */
   privateKey: Hex;
+  /**
+   * Store of authorization nonces this facilitator has settled. Verify rejects
+   * an authorization whose nonce is recorded here. Defaults to an in-memory store.
+   */
+  nonceStore?: NonceStore;
   /** Supported chain configs */
   chains: ChainConfig[];
   /** Server port */

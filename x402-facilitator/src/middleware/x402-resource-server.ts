@@ -13,6 +13,21 @@ interface ResourceServerOptions {
 }
 
 /**
+ * Wire form of the requirements, as the facilitator's /verify and /settle routes
+ * accept them (x402 v1, amount as a decimal string).
+ */
+function toWireRequirements(requirements: PaymentRequirements) {
+  return {
+    x402Version: 1 as const,
+    chainId: requirements.chainId,
+    asset: requirements.asset,
+    payTo: requirements.payTo,
+    maxAmountRequired: requirements.maxAmountRequired.toString(),
+    ...(requirements.expiry != null ? { expiry: requirements.expiry } : {}),
+  };
+}
+
+/**
  * Hono middleware for resource servers.
  * Intercepts requests with an x-402-payment header,
  * verifies and settles via the facilitator, then allows access.
@@ -20,7 +35,8 @@ interface ResourceServerOptions {
  * If no payment header is present, returns 402 with payment requirements.
  */
 export function x402PaymentRequired(options: ResourceServerOptions): MiddlewareHandler {
-  const { facilitatorUrl, paymentRequirements, fetchFn = fetch } = options;
+  const { facilitatorUrl, fetchFn = fetch } = options;
+  const paymentRequirements = toWireRequirements(options.paymentRequirements);
 
   return async (c, next) => {
     const paymentHeader = c.req.header('x-402-payment');
@@ -53,7 +69,7 @@ export function x402PaymentRequired(options: ResourceServerOptions): MiddlewareH
       const verifyRes = await fetchFn(`${facilitatorUrl}/verify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ payment, paymentRequirements }),
+        body: JSON.stringify({ paymentPayload: payment, paymentRequirements }),
       });
 
       const verifyData = (await verifyRes.json()) as VerifyResponse;
@@ -66,7 +82,7 @@ export function x402PaymentRequired(options: ResourceServerOptions): MiddlewareH
       const settleRes = await fetchFn(`${facilitatorUrl}/settle`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ payment, paymentRequirements }),
+        body: JSON.stringify({ paymentPayload: payment, paymentRequirements }),
       });
 
       const settleData = (await settleRes.json()) as SettleResponse;
