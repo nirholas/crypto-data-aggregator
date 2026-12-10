@@ -2,6 +2,7 @@
 /**
  * Secrets handed to users (API keys, unsubscribe tokens, session JWTs) must come
  * from a CSPRNG and a real signing key, never from Math.random or a placeholder.
+ * Stored exchange API keys must be sealed with an operator key, never a public default.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -70,5 +71,22 @@ describe('user-facing secrets', () => {
     const session = { id: 'ses_1', userId: 'usr_1', expiresAt: new Date(Date.now() + 60_000).toISOString() };
     const token = await createSessionToken(session as never);
     await expect(verifySessionToken(token)).resolves.toEqual({ sessionId: 'ses_1', userId: 'usr_1' });
+  });
+
+  it('refuses to seal exchange credentials with the public default key in production', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('EXCHANGE_ENCRYPTION_KEY', '');
+    const { exchangeEncryptionKey } = await import('./exchange-sync');
+    expect(() => exchangeEncryptionKey()).toThrow(/EXCHANGE_ENCRYPTION_KEY/);
+  });
+
+  it('reads EXCHANGE_ENCRYPTION_KEY as 64 hex characters, or as the 32-byte string earlier releases used', async () => {
+    const { exchangeEncryptionKey } = await import('./exchange-sync');
+    vi.stubEnv('EXCHANGE_ENCRYPTION_KEY', 'ab'.repeat(32));
+    expect(exchangeEncryptionKey()).toEqual(Buffer.alloc(32, 0xab));
+    vi.stubEnv('EXCHANGE_ENCRYPTION_KEY', 'k'.repeat(32));
+    expect(exchangeEncryptionKey()).toEqual(Buffer.from('k'.repeat(32)));
+    vi.stubEnv('EXCHANGE_ENCRYPTION_KEY', 'too-short');
+    expect(() => exchangeEncryptionKey()).toThrow(/32 bytes/);
   });
 });

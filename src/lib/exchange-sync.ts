@@ -98,8 +98,29 @@ export interface SyncResult {
 // CONFIGURATION
 // =============================================================================
 
-const ENCRYPTION_KEY = process.env.EXCHANGE_ENCRYPTION_KEY || 
-  crypto.createHash('sha256').update('default-key-change-in-production').digest();
+// Development-only key. Production refuses it: the phrase is public, so anything
+// sealed with it could be decrypted by anyone who reads this file.
+const DEV_ENCRYPTION_KEY = crypto.createHash('sha256').update('default-key-change-in-production').digest();
+
+/**
+ * The AES-256-GCM key for stored exchange credentials. EXCHANGE_ENCRYPTION_KEY is
+ * 64 hex characters (openssl rand -hex 32), or a 32-byte string as earlier releases used.
+ */
+export function exchangeEncryptionKey(): Buffer {
+  const value = process.env.EXCHANGE_ENCRYPTION_KEY;
+  if (value) {
+    if (/^[0-9a-fA-F]{64}$/.test(value)) return Buffer.from(value, 'hex');
+    const raw = Buffer.from(value, 'utf8');
+    if (raw.length === 32) return raw;
+    throw new Error('EXCHANGE_ENCRYPTION_KEY must be 32 bytes: 64 hex characters (openssl rand -hex 32).');
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'EXCHANGE_ENCRYPTION_KEY is not set. Refusing to store exchange credentials under the public development key.'
+    );
+  }
+  return DEV_ENCRYPTION_KEY;
+}
 
 // Check if encryption is properly configured
 export function isExchangeEncryptionConfigured(): boolean {
@@ -160,7 +181,7 @@ const portfolioCache = new Map<string, ExchangePortfolio>();
 
 function encrypt(text: string): { encrypted: string; iv: string } {
   const iv = crypto.randomBytes(16);
-  const cipher = crypto.createCipheriv('aes-256-gcm', ENCRYPTION_KEY, iv);
+  const cipher = crypto.createCipheriv('aes-256-gcm', exchangeEncryptionKey(), iv);
   let encrypted = cipher.update(text, 'utf8', 'hex');
   encrypted += cipher.final('hex');
   const authTag = cipher.getAuthTag();
@@ -174,7 +195,7 @@ function decrypt(encrypted: string, ivHex: string): string {
   const iv = Buffer.from(ivHex, 'hex');
   const authTag = Buffer.from(encrypted.slice(-32), 'hex');
   const encryptedText = encrypted.slice(0, -32);
-  const decipher = crypto.createDecipheriv('aes-256-gcm', ENCRYPTION_KEY, iv);
+  const decipher = crypto.createDecipheriv('aes-256-gcm', exchangeEncryptionKey(), iv);
   decipher.setAuthTag(authTag);
   let decrypted = decipher.update(encryptedText, 'hex', 'utf8');
   decrypted += decipher.final('utf8');
