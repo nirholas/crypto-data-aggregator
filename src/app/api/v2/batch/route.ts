@@ -10,6 +10,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { hybridAuthMiddleware } from '@/lib/x402';
+import { extractApiKey } from '@/lib/api-keys';
+import { INTERNAL_CALL_HEADER, internalCallOrigin, internalCallSecret } from '@/lib/internal-call';
 import { logger, createRequestContext, completeRequest } from '@/lib/monitoring';
 import { trackRequest } from '@/lib/redis';
 
@@ -44,10 +46,23 @@ type BatchRequest = z.infer<typeof batchRequestSchema>;
 // INTERNAL FETCHERS
 // =============================================================================
 
+/**
+ * Credentials for the sub-requests of an authenticated batch call: the
+ * server-held internal secret when it is configured and the sub-requests go to
+ * the site's configured origin, otherwise the caller's own key.
+ */
+function subRequestHeaders(request: NextRequest, baseUrl: string): Record<string, string> {
+  const secret = internalCallSecret();
+  if (secret && baseUrl === internalCallOrigin()) return { [INTERNAL_CALL_HEADER]: secret };
+  const apiKey = extractApiKey(request);
+  return apiKey ? { 'X-API-Key': apiKey } : {};
+}
+
 async function fetchEndpoint(
   endpoint: string,
   params: Record<string, unknown> = {},
-  baseUrl: string
+  baseUrl: string,
+  headers: Record<string, string>
 ): Promise<{ success: boolean; data?: unknown; error?: string }> {
   try {
     const url = new URL(`/api/v2/${endpoint}`, baseUrl);
@@ -59,12 +74,7 @@ async function fetchEndpoint(
       }
     }
     
-    // Internal fetch - no auth needed
-    const response = await fetch(url.toString(), {
-      headers: {
-        'X-Internal-Batch': 'true',
-      },
-    });
+    const response = await fetch(url.toString(), { headers });
     
     const data = await response.json();
     
@@ -95,15 +105,10 @@ export async function POST(request: NextRequest) {
   const startTime = performance.now();
   const ctx = createRequestContext(ENDPOINT, 'POST');
   
-  // Skip auth for internal batch calls
-  const isInternal = request.headers.get('X-Internal-Batch') === 'true';
-  
-  if (!isInternal) {
-    const authResponse = await hybridAuthMiddleware(request, ENDPOINT);
-    if (authResponse) {
-      completeRequest(ctx, 401);
-      return authResponse;
-    }
+  const authResponse = await hybridAuthMiddleware(request, ENDPOINT);
+  if (authResponse) {
+    completeRequest(ctx, authResponse.status);
+    return authResponse;
   }
   
   try {
@@ -125,7 +130,8 @@ export async function POST(request: NextRequest) {
     }
     
     const { requests } = parsed.data;
-    const baseUrl = new URL(request.url).origin;
+    const baseUrl = internalCallOrigin() ?? new URL(request.url).origin;
+    const headers = subRequestHeaders(request, baseUrl);
     
     // Execute all requests in parallel
     const results = await Promise.all(
@@ -143,7 +149,7 @@ export async function POST(request: NextRequest) {
           delete params.id;
         }
         
-        const result = await fetchEndpoint(path, params, baseUrl);
+        const result = await fetchEndpoint(path, params, baseUrl, headers);
         
         return {
           id,

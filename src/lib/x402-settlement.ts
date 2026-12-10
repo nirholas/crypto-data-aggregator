@@ -14,8 +14,10 @@ export interface SettlementExpectation {
   /** Resource being purchased, forwarded to the facilitator */
   resource: string;
   facilitatorUrl: string;
-  network?: string;
-  asset?: string;
+  /** Required network (CAIP-2, e.g. eip155:8453), set by the server, never the client */
+  network: string;
+  /** Required token contract address, set by the server, never the client */
+  asset: string;
 }
 
 export interface SettlementResult {
@@ -29,6 +31,7 @@ export interface SettlementResult {
 interface Authorization {
   from: string;
   to: string;
+  asset?: string;
   amount: string;
   validAfter: number;
   validBefore: number;
@@ -77,17 +80,25 @@ export async function verifyAndSettlePayment(
   if (String(auth.to).toLowerCase() !== expected.payTo.toLowerCase()) {
     return { ok: false, reason: 'Incorrect payment recipient' };
   }
+  const network = payload.network ?? payload.accepted?.network;
+  if (network !== undefined && network !== expected.network) {
+    return { ok: false, reason: 'Incorrect payment network' };
+  }
+  const asset = auth.asset ?? payload.accepted?.asset;
+  if (asset !== undefined && String(asset).toLowerCase() !== expected.asset.toLowerCase()) {
+    return { ok: false, reason: 'Incorrect payment asset' };
+  }
   const now = Math.floor(Date.now() / 1000);
   if (now < auth.validAfter) return { ok: false, reason: 'Payment not yet valid' };
   if (now > auth.validBefore) return { ok: false, reason: 'Payment expired' };
 
   const requirements = {
     scheme: 'exact',
-    network: expected.network ?? payload.network,
+    network: expected.network,
     maxAmountRequired: expected.amount,
     amount: expected.amount,
     payTo: expected.payTo,
-    asset: expected.asset ?? payload.payload.authorization.asset,
+    asset: expected.asset,
     resource: expected.resource,
   };
   const body = {

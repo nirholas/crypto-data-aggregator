@@ -12,15 +12,20 @@ import {
   getPaymentRequirements,
   usdToUsdc,
   USDC_BASE,
+  USDC_BASE_SEPOLIA,
+  SUPPORTED_NETWORKS,
 } from './x402-config';
 import { verifyAndSettlePayment } from './x402-settlement';
 
-// Environment configuration
-const PAYMENT_ADDRESS =
-  process.env.X402_PAYMENT_ADDRESS || '0x0000000000000000000000000000000000000000';
+// Environment configuration. With no payee configured, paid endpoints refuse
+// requests rather than advertise or accept payment to a placeholder address.
+const PAYMENT_ADDRESS = process.env.X402_PAYMENT_ADDRESS || '';
 const FACILITATOR_URL = process.env.X402_FACILITATOR_URL || 'https://x402.org/facilitator';
 const IS_TESTNET = process.env.X402_TESTNET === 'true';
 const NETWORK = IS_TESTNET ? 'baseSepolia' : 'base';
+// Settlement is bound to the network and token this server advertises in its 402.
+const SETTLEMENT_NETWORK = SUPPORTED_NETWORKS[NETWORK];
+const SETTLEMENT_ASSET = IS_TESTNET ? USDC_BASE_SEPOLIA : USDC_BASE;
 
 // In-memory access pass storage (use Redis/DB in production)
 const accessPasses = new Map<string, { expiresAt: number; tier: string }>();
@@ -49,6 +54,8 @@ async function verifyPaymentWithFacilitator(
     payTo: PAYMENT_ADDRESS,
     resource,
     facilitatorUrl: FACILITATOR_URL,
+    network: SETTLEMENT_NETWORK,
+    asset: SETTLEMENT_ASSET,
   });
   if (!result.ok) {
     return { isValid: false, invalidReason: result.reason };
@@ -165,6 +172,17 @@ export async function x402PremiumMiddleware(
 ): Promise<NextResponse | null> {
   const requestId = crypto.randomUUID();
   const config = PREMIUM_PRICING[endpoint];
+
+  if (!PAYMENT_ADDRESS) {
+    return NextResponse.json(
+      {
+        error: 'Payments not configured',
+        code: 'PAYMENTS_NOT_CONFIGURED',
+        message: 'This premium endpoint is unavailable until the operator sets X402_PAYMENT_ADDRESS.',
+      },
+      { status: 503, headers: { 'X-Request-Id': requestId } }
+    );
+  }
 
   // Check for payment header
   const paymentHeader =
@@ -305,8 +323,8 @@ export function getPremiumPricingInfo() {
     paymentInfo: {
       network: IS_TESTNET ? 'Base Sepolia (Testnet)' : 'Base Mainnet',
       token: 'USDC',
-      tokenAddress: USDC_BASE,
-      payTo: PAYMENT_ADDRESS,
+      tokenAddress: SETTLEMENT_ASSET,
+      payTo: PAYMENT_ADDRESS || null,
       facilitator: FACILITATOR_URL,
     },
     documentation: {

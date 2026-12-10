@@ -21,6 +21,7 @@ import {
   API_KEY_TIERS,
 } from '@/lib/api-keys';
 import { entityExistence, matchEntityRoute } from '@/lib/entity-existence';
+import { isTrustedInternalCall } from '@/lib/internal-call';
 
 export const config = {
   matcher: [
@@ -219,8 +220,9 @@ async function handleV2Route(request: NextRequest): Promise<NextResponse> {
     return NextResponse.next();
   }
   
-  // For other v2 routes, check for internal batch calls
-  if (request.headers.get('X-Internal-Batch') === 'true') {
+  // Sub-requests of an authenticated /api/v2/batch call carry the server-held
+  // secret; a client-supplied header without it is ignored.
+  if (isTrustedInternalCall(request.headers)) {
     return NextResponse.next();
   }
   

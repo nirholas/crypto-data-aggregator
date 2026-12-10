@@ -334,8 +334,15 @@ export async function verifyX402Payment(
     const result = await server.verifyPayment(payment, matchingRequirements);
 
     if (result.isValid) {
-      // Settle the payment
+      // Settle the payment. Access is granted only once the facilitator reports
+      // a successful settlement; a verified but unsettled payment is rejected.
       const settlement = await server.settlePayment(payment, matchingRequirements);
+      if (!settlement.success) {
+        return {
+          valid: false,
+          error: `Payment settlement failed: ${settlement.errorReason || 'unknown reason'}`,
+        };
+      }
 
       // Get API key ID if present in request
       const apiKeyId = request.headers.get('X-API-Key')?.substring(0, 12) || undefined;
@@ -372,7 +379,9 @@ export async function verifyX402Payment(
 // API KEY AUTHENTICATION
 // =============================================================================
 
-import { get, isPersistentStorage } from '@/lib/storage';
+import { get, scan, isPersistentStorage } from '@/lib/storage';
+import { validateApiKey } from '@/lib/api-keys';
+import { isTrustedInternalCall } from '@/lib/internal-call';
 
 // API Key interface for lookup
 interface StoredAPIKey {
@@ -389,8 +398,32 @@ interface StoredAPIKey {
 const apiKeyCache = new Map<string, { tier: ApiTier; remaining: number; expiresAt: number }>();
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
+// Storage prefix used by /api/premium/api-keys (one record per key id)
+const PREMIUM_KEY_PREFIX = 'apikeys:';
+
 /**
- * Check API key and tier
+ * Find a key created through /api/premium/api-keys. Those records are stored
+ * under their key id, so the raw key is matched against each stored record.
+ */
+async function findPremiumStoreKey(apiKey: string): Promise<StoredAPIKey | null> {
+  let cursor = '0';
+  do {
+    const page = await scan(`${PREMIUM_KEY_PREFIX}*`, cursor, 100);
+    cursor = page.cursor;
+    for (const storageKey of page.keys) {
+      const keyData = await get<StoredAPIKey>(storageKey);
+      if (keyData && keyData.key === apiKey) return keyData;
+    }
+  } while (cursor !== '0');
+  return null;
+}
+
+/**
+ * Check API key and tier.
+ *
+ * Only keys that were actually issued are honoured: keys from the key service
+ * (hashed in KV) and keys created through /api/premium/api-keys. A key is never
+ * given a tier from its prefix alone, so an invented "ent_..." key is refused.
  */
 export async function checkApiKey(
   request: NextRequest
@@ -407,43 +440,39 @@ export async function checkApiKey(
     return { tier: cached.tier, remaining: cached.remaining };
   }
 
-  // Try to look up key in storage
+  // Keys issued by the key service (/api/register, /api/upgrade)
+  const issued = await validateApiKey(apiKey);
+  if (issued) {
+    const tier: ApiTier = issued.tier;
+    const remaining =
+      API_TIERS[tier].requestsPerDay === -1
+        ? -1
+        : Math.max(0, issued.rateLimit - issued.usageToday);
+    apiKeyCache.set(apiKey, { tier, remaining, expiresAt: Date.now() + CACHE_TTL });
+    return { tier, remaining };
+  }
+
+  // Keys created through /api/premium/api-keys
   if (isPersistentStorage()) {
     try {
-      // Scan for the API key
-      const keyData = await get<StoredAPIKey>(`apikeys:${apiKey.substring(0, 20)}`);
-      if (keyData && keyData.key === apiKey && keyData.active) {
-        // Check expiration
-        if (new Date(keyData.expiresAt) > new Date()) {
-          // Determine tier based on permissions
-          const tier: ApiTier = keyData.permissions.includes('market:premium') 
-            ? 'enterprise' 
-            : keyData.permissions.includes('ai:analyze') 
-              ? 'pro' 
-              : 'free';
-          
-          const remaining = keyData.rateLimit - keyData.usageToday;
-          
-          // Cache the result
-          apiKeyCache.set(apiKey, { tier, remaining, expiresAt: Date.now() + CACHE_TTL });
-          
-          return { tier, remaining };
-        }
+      const keyData = await findPremiumStoreKey(apiKey);
+      if (keyData && keyData.active && new Date(keyData.expiresAt) > new Date()) {
+        // Determine tier based on permissions
+        const tier: ApiTier = keyData.permissions.includes('market:premium')
+          ? 'enterprise'
+          : keyData.permissions.includes('ai:analyze')
+            ? 'pro'
+            : 'free';
+
+        const remaining = Math.max(0, keyData.rateLimit - keyData.usageToday);
+
+        apiKeyCache.set(apiKey, { tier, remaining, expiresAt: Date.now() + CACHE_TTL });
+
+        return { tier, remaining };
       }
     } catch (error) {
       console.error('[x402] API key lookup error:', error);
     }
-  }
-
-  // Fallback: use key prefixes to determine tier (for backward compatibility)
-  if (apiKey.startsWith('cda_ent_') || apiKey.startsWith('ent_')) {
-    return { tier: 'enterprise', remaining: -1 };
-  }
-  if (apiKey.startsWith('cda_pro_') || apiKey.startsWith('pro_')) {
-    return { tier: 'pro', remaining: 10000 };
-  }
-  if (apiKey.startsWith('cda_') || apiKey.startsWith('free_')) {
-    return { tier: 'free', remaining: 100 };
   }
 
   return null;
@@ -709,6 +738,11 @@ export async function hybridAuthMiddleware(
   endpoint: string
 ): Promise<NextResponse | null> {
   const baseUrl = `${request.nextUrl.protocol}//${request.nextUrl.host}`;
+
+  // Sub-request of an already authenticated /api/v2/batch call
+  if (isTrustedInternalCall(request.headers)) {
+    return null;
+  }
 
   // Check for API key first (subscription model)
   const keyInfo = await checkApiKey(request);
