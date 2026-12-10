@@ -12,7 +12,10 @@ interface UpstreamErrorLike {
   statusCode?: number;
   isRateLimited?: boolean;
   retryAfter?: number;
+  regionRestricted?: boolean;
 }
+
+const UPSTREAM_ERROR_NAMES = new Set(['MarketDataError', 'UpstreamUnavailableError']);
 
 /**
  * True when a failure is worth retrying later: a rate limit, a timeout, a
@@ -22,7 +25,8 @@ interface UpstreamErrorLike {
  */
 export function isUpstreamUnavailable(error: unknown): boolean {
   const e = error as (UpstreamErrorLike & { name?: string }) | null;
-  if (!e || e.name !== 'MarketDataError') return false;
+  if (!e || !e.name || !UPSTREAM_ERROR_NAMES.has(e.name)) return false;
+  if (e.name === 'UpstreamUnavailableError') return true;
   const status = e.statusCode;
   return status === undefined || status === 429 || status >= 500;
 }
@@ -41,17 +45,27 @@ export function marketUnavailableResponse(
   error: unknown,
   extra: Record<string, unknown> = {}
 ): Response {
-  const e = (error ?? {}) as UpstreamErrorLike;
+  const e = (error ?? {}) as UpstreamErrorLike & { name?: string; message?: string };
   const retryAfter =
     typeof e.retryAfter === 'number' && e.retryAfter > 0
       ? Math.ceil(e.retryAfter)
       : DEFAULT_RETRY_AFTER_SECONDS;
-  const message = e.isRateLimited
-    ? 'The upstream market data provider is rate limiting requests right now. Retry after the delay in the Retry-After header.'
-    : 'The upstream market data provider did not return data. Retry after the delay in the Retry-After header.';
+  const typed = e.name === 'UpstreamUnavailableError' && typeof e.message === 'string';
+  const message = typed
+    ? e.regionRestricted
+      ? (e.message as string)
+      : `${e.message}${e.message?.endsWith('.') ? '' : '.'} Retry after the delay in the Retry-After header.`
+    : e.isRateLimited
+      ? 'The upstream market data provider is rate limiting requests right now. Retry after the delay in the Retry-After header.'
+      : 'The upstream market data provider did not return data. Retry after the delay in the Retry-After header.';
 
   return Response.json(
-    { ...extra, error: 'market_data_unavailable', message, retry_after: retryAfter },
+    {
+      ...extra,
+      error: e.regionRestricted ? 'upstream_region_restricted' : 'market_data_unavailable',
+      message,
+      retry_after: retryAfter,
+    },
     {
       status: 503,
       headers: {

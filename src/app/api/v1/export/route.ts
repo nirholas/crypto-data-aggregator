@@ -11,6 +11,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { hybridAuthMiddleware } from '@/lib/x402';
 import { coingeckoGet } from '@/lib/market-data';
+import { upstreamJson } from '@/lib/upstream-fetch';
 import { isUpstreamUnavailable, marketUnavailableResponse } from '@/lib/market-route-errors';
 
 const ENDPOINT = '/api/v1/export';
@@ -58,20 +59,17 @@ export async function GET(request: NextRequest) {
         { ttl: 300, revalidate: 300 }
       );
     } else if (type === 'defi') {
-      const response = await fetch('https://api.llama.fi/protocols', {
-        headers: {
-          Accept: 'application/json',
-          'User-Agent': 'CryptoDataAggregator/1.0',
-        },
-        next: { revalidate: 300 },
-      });
-
-      if (!response.ok) {
-        throw new Error(`Upstream API error: ${response.status}`);
-      }
-
-      const protocols = await response.json();
-      data = protocols.slice(0, limit).map((p: Record<string, unknown>) => ({
+      const protocols = await upstreamJson<Record<string, unknown>[]>(
+        'https://api.llama.fi/protocols',
+        {
+          headers: {
+            Accept: 'application/json',
+            'User-Agent': 'CryptoDataAggregator/1.0',
+          },
+          next: { revalidate: 300 },
+        }
+      );
+      data = protocols.slice(0, limit).map((p) => ({
         name: p.name,
         symbol: p.symbol,
         category: p.category,
