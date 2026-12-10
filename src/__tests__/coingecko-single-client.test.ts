@@ -35,7 +35,6 @@ const PENDING: string[] = [
   'src/lib/backtesting.ts',
   'src/lib/coingecko-proxy.ts',
   'src/lib/coinglass.ts',
-  'src/lib/data-sources.ts',
   'src/lib/exchange-sync.ts',
   'src/lib/exports/service.ts',
   'src/lib/external-apis.ts',

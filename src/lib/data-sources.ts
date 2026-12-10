@@ -14,6 +14,8 @@
  */
 
 import { cache } from './cache';
+import { COINGECKO_PUBLIC_BASE } from './coingecko';
+import { coingeckoGet } from './market-data';
 
 // =============================================================================
 // INTERNAL SOURCE REGISTRY (Never expose these names externally)
@@ -21,7 +23,7 @@ import { cache } from './cache';
 
 const SOURCES = {
   // Market data providers (codenames)
-  ALPHA: process.env.SOURCE_ALPHA_URL || 'https://api.coingecko.com/api/v3',
+  ALPHA: process.env.SOURCE_ALPHA_URL || COINGECKO_PUBLIC_BASE,
   BETA: process.env.SOURCE_BETA_URL || 'https://api.coincap.io/v2',
   GAMMA: process.env.SOURCE_GAMMA_URL || 'https://api.coinpaprika.com/v1',
   
@@ -147,7 +149,9 @@ export async function fetchFromSource<T>(options: FetchOptions): Promise<FetchRe
   
   // Try primary source
   try {
-    const data = await fetchWithTimeout<T>(source, path, params, timeout);
+    const data = usesSharedCoinGeckoClient(source)
+      ? await coingeckoGet<T>(path, params, { ttl: cacheTTL, timeoutMs: timeout })
+      : await fetchWithTimeout<T>(source, path, params, timeout);
     await cache.set(cacheKey, data, cacheTTL);
     return { data, cached: false, latency: Date.now() - startTime };
   } catch (primaryError) {
@@ -167,6 +171,20 @@ export async function fetchFromSource<T>(options: FetchOptions): Promise<FetchRe
   }
 }
 
+/**
+ * ALPHA is CoinGecko. Unless SOURCE_ALPHA_URL points it at another host, its
+ * requests go through the shared client so they carry the API key, honour the
+ * rate-limit backoff and fall back to the last good response.
+ */
+function usesSharedCoinGeckoClient(source: SourceKey): boolean {
+  return source === 'ALPHA' && SOURCES.ALPHA === COINGECKO_PUBLIC_BASE;
+}
+
+/** Join a provider base URL and a path. `new URL('/x', base)` would drop the base's own path. */
+function buildSourceUrl(baseUrl: string, path: string): URL {
+  return new URL(`${baseUrl.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`);
+}
+
 async function fetchWithTimeout<T>(
   source: SourceKey,
   path: string,
@@ -174,7 +192,7 @@ async function fetchWithTimeout<T>(
   timeout: number
 ): Promise<T> {
   const baseUrl = SOURCES[source];
-  const url = new URL(path, baseUrl);
+  const url = buildSourceUrl(baseUrl, path);
   
   Object.entries(params).forEach(([key, value]) => {
     url.searchParams.set(key, String(value));
@@ -309,7 +327,6 @@ export async function getCoinMarkets(options: {
     path: '/coins/markets',
     params,
     cacheTTL: 60,
-    fallbackSources: ['BETA', 'GAMMA'],
   });
   
   // Normalize response to our unified format
@@ -324,7 +341,6 @@ export async function getGlobalData(): Promise<GlobalMarketData> {
     source: 'ALPHA',
     path: '/global',
     cacheTTL: 300,
-    fallbackSources: ['BETA'],
   });
   
   const d = result.data.data;
@@ -529,7 +545,6 @@ export async function getCoinDetails(coinId: string): Promise<CoinDetails> {
       sparkline: true,
     },
     cacheTTL: 120,
-    fallbackSources: ['GAMMA'],
   });
 
   const d = result.data;
@@ -594,7 +609,6 @@ export async function getHistoricalPrices(
     path: `/coins/${coinId}/market_chart`,
     params,
     cacheTTL: days <= 1 ? 60 : days <= 7 ? 300 : 900,
-    fallbackSources: ['BETA'],
   });
 
   const { prices, market_caps, total_volumes } = result.data;
