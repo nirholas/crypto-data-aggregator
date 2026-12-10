@@ -7,10 +7,11 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import Link from 'next/link';
 import Image from 'next/image';
-import { formatNumber, formatPrice, getExchanges } from '@/lib/market-data';
+import { coingeckoGet, formatNumber, formatPrice, getExchanges } from '@/lib/market-data';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { locales } from '@/i18n/config';
+import { upstreamStatus } from '@/lib/market-route-errors';
 
 export const revalidate = 300;
 
@@ -67,16 +68,20 @@ interface ExchangePageProps {
   params: Promise<{ id: string }>;
 }
 
+/**
+ * Exchange details, or null when CoinGecko does not know the id. Any other
+ * failure (a rate limit, an outage) throws, so the error page offers a retry
+ * and ISR does not cache a "not found" page for a real exchange.
+ */
 async function getExchangeDetails(id: string): Promise<ExchangeDetails | null> {
   try {
-    const response = await fetch(
-      `https://api.coingecko.com/api/v3/exchanges/${id}`,
-      { next: { revalidate: 300 } }
-    );
-    if (!response.ok) return null;
-    return response.json();
-  } catch {
-    return null;
+    return await coingeckoGet<ExchangeDetails>(`exchanges/${encodeURIComponent(id)}`, undefined, {
+      ttl: 300,
+      revalidate: 300,
+    });
+  } catch (error) {
+    if (upstreamStatus(error) === 404) return null;
+    throw error;
   }
 }
 

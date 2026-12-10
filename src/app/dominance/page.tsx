@@ -3,6 +3,7 @@ import { DominanceChart } from '@/components/DominanceChart';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ShareButtons from '@/components/ShareButtons';
+import { coingeckoGet } from '@/lib/market-data';
 
 export const metadata: Metadata = {
   title: 'Market Dominance | Crypto Market Share',
@@ -27,11 +28,17 @@ export const metadata: Metadata = {
 
 async function getCoins() {
   try {
-    const res = await fetch(
-      'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&sparkline=false',
-      { next: { revalidate: 300 } }
+    return await coingeckoGet<any[]>(
+      'coins/markets',
+      {
+        vs_currency: 'usd',
+        order: 'market_cap_desc',
+        per_page: 100,
+        page: 1,
+        sparkline: false,
+      },
+      { ttl: 300, revalidate: 300 }
     );
-    if (res.ok) return res.json();
   } catch (e) {
     console.error('Failed to fetch coins:', e);
   }

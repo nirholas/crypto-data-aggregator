@@ -7,7 +7,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import Link from 'next/link';
 import Image from 'next/image';
-import { formatNumber } from '@/lib/market-data';
+import { coingeckoGet, formatNumber } from '@/lib/market-data';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -34,12 +34,7 @@ interface Exchange {
 // Fetch exchanges from CoinGecko
 async function getExchanges(): Promise<Exchange[]> {
   try {
-    const response = await fetch(
-      'https://api.coingecko.com/api/v3/exchanges?per_page=100',
-      { next: { revalidate: 300 } }
-    );
-    if (!response.ok) return [];
-    return response.json();
+    return await coingeckoGet<Exchange[]>('exchanges', { per_page: 100 }, { ttl: 300, revalidate: 300 });
   } catch {
     return [];
   }

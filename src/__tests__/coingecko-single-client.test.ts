@@ -15,19 +15,9 @@ const SHARED_CLIENT = 'src/lib/coingecko.ts';
 
 /** Files not yet migrated. Shrinks to empty as callers move to the shared client. */
 const PENDING: string[] = [
-  'src/app/[locale]/dominance/page.tsx',
-  'src/app/[locale]/heatmap/page.tsx',
   'src/app/[locale]/layout.tsx',
-  'src/app/[locale]/markets/exchanges/[id]/page.tsx',
-  'src/app/[locale]/markets/exchanges/page.tsx',
   'src/app/[locale]/predictions/PredictionsDashboard.tsx',
-  'src/app/[locale]/screener/page.tsx',
-  'src/app/dominance/page.tsx',
-  'src/app/heatmap/page.tsx',
   'src/app/layout.tsx',
-  'src/app/markets/exchanges/[id]/page.tsx',
-  'src/app/markets/exchanges/page.tsx',
-  'src/app/screener/page.tsx',
   'src/components/CorrelationMatrix.tsx',
   'src/components/CryptoCalculator.tsx',
   'src/components/CurrencySelector.tsx',
