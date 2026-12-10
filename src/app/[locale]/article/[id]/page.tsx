@@ -18,6 +18,7 @@ import {
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { resolveTickerCoinIds } from '@/lib/ticker-coins';
 import { ArticleContent } from '@/components/ArticleContent';
 import { RelatedArticles } from '@/components/RelatedArticles';
 import { ArticleStructuredData, BreadcrumbStructuredData } from '@/components/StructuredData';
@@ -143,7 +144,10 @@ export default async function ArticlePage({ params }: Props) {
     notFound();
   }
   
-  const relatedArticles = await getRelatedArticles(article, 6);
+  const [relatedArticles, tickerCoinIds] = await Promise.all([
+    getRelatedArticles(article, 6),
+    resolveTickerCoinIds(article.tickers),
+  ]);
   const sentiment = sentimentConfig[article.sentiment.label] || sentimentConfig.neutral;
   
   // Use SEO-friendly slug for URL, fallback to id if no slug
@@ -258,15 +262,24 @@ export default async function ArticlePage({ params }: Props) {
                     <div>
                       <h3 className="text-sm font-medium text-gray-500 dark:text-slate-400 mb-2">Mentioned Tickers</h3>
                       <div className="flex flex-wrap gap-2">
-                        {article.tickers.map(ticker => (
-                          <Link
-                            key={ticker}
-                            href={`/coin/${ticker.toLowerCase()}`}
-                            className="px-3 py-1 bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-400 rounded-full text-sm font-medium hover:bg-orange-200 dark:hover:bg-orange-900/50 transition"
-                          >
-                            ${ticker}
-                          </Link>
-                        ))}
+                        {article.tickers.map(ticker =>
+                          tickerCoinIds[ticker] ? (
+                            <Link
+                              key={ticker}
+                              href={`/coin/${tickerCoinIds[ticker]}`}
+                              className="px-3 py-1 bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-400 rounded-full text-sm font-medium hover:bg-orange-200 dark:hover:bg-orange-900/50 transition"
+                            >
+                              ${ticker}
+                            </Link>
+                          ) : (
+                            <span
+                              key={ticker}
+                              className="px-3 py-1 bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-400 rounded-full text-sm font-medium"
+                            >
+                              ${ticker}
+                            </span>
+                          ),
+                        )}
                       </div>
                     </div>
                   )}

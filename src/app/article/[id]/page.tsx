@@ -6,7 +6,7 @@
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ReadingProgress from '@/components/ReadingProgress';
-import { getCoinUrl } from '@/lib/urls';
+import { resolveTickerCoinIds } from '@/lib/ticker-coins';
 import {
   getArticleById,
   getRelatedArticles,
@@ -145,7 +145,10 @@ export default async function ArticlePage({ params }: Props) {
     redirect(buildArticleUrl(article.id, article.title));
   }
 
-  const relatedArticles = await getRelatedArticles(article, 6);
+  const [relatedArticles, tickerCoinIds] = await Promise.all([
+    getRelatedArticles(article, 6),
+    resolveTickerCoinIds(article.tickers),
+  ]);
   const sentiment = sentimentConfig[article.sentiment.label] || sentimentConfig.neutral;
   const articleUrl = buildCanonicalUrl(buildArticleUrl(article.id, article.title));
 
@@ -287,15 +290,24 @@ export default async function ArticlePage({ params }: Props) {
                         Mentioned Tickers
                       </h3>
                       <div className="flex flex-wrap gap-2">
-                        {article.tickers.map((ticker) => (
-                          <Link
-                            key={ticker}
-                            href={getCoinUrl(ticker)}
-                            className="px-3 py-1 bg-orange-100 text-orange-800 rounded-full text-sm font-medium hover:bg-orange-200 transition"
-                          >
-                            ${ticker}
-                          </Link>
-                        ))}
+                        {article.tickers.map((ticker) =>
+                          tickerCoinIds[ticker] ? (
+                            <Link
+                              key={ticker}
+                              href={`/coin/${tickerCoinIds[ticker]}`}
+                              className="px-3 py-1 bg-orange-100 text-orange-800 rounded-full text-sm font-medium hover:bg-orange-200 transition"
+                            >
+                              ${ticker}
+                            </Link>
+                          ) : (
+                            <span
+                              key={ticker}
+                              className="px-3 py-1 bg-orange-100 text-orange-800 rounded-full text-sm font-medium"
+                            >
+                              ${ticker}
+                            </span>
+                          ),
+                        )}
                       </div>
                     </div>
                   )}

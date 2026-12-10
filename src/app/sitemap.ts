@@ -13,7 +13,7 @@ const TOP_COINS = [
   // Top 50 by market cap
   'bitcoin', 'ethereum', 'tether', 'binancecoin', 'solana',
   'ripple', 'usd-coin', 'cardano', 'dogecoin', 'avalanche-2',
-  'polkadot', 'chainlink', 'polygon', 'litecoin', 'uniswap',
+  'polkadot', 'chainlink', 'litecoin', 'uniswap',
   'bitcoin-cash', 'stellar', 'cosmos', 'monero', 'ethereum-classic',
   'filecoin', 'internet-computer', 'hedera-hashgraph', 'vechain', 'near',
   'algorand', 'fantom', 'the-sandbox', 'decentraland', 'axie-infinity',
@@ -26,16 +26,16 @@ const TOP_COINS = [
   'lido-dao', 'rocket-pool', 'gmx', 'frax', 'just',
   'sui', 'sei-network', 'celestia', 'blur', 'dydx',
   'pepe', 'floki', 'bonk', 'kaspa', 'mina-protocol',
-  'stacks', 'conflux-token', 'enjincoin', 'gala', 'flow',
+  'blockstack', 'conflux-token', 'enjincoin', 'gala', 'flow',
   'quant-network', 'kava', 'neo', 'zilliqa', 'iota',
-  'eos', 'klaytn', 'xdc-network', 'chiliz', 'helium',
+  'eos', 'klay-token', 'xdce-crowd-sale', 'chiliz', 'helium',
   // DeFi protocols
-  'lido-staked-ether', 'rocket-pool-eth', 'frax-ether', 'coinbase-wrapped-staked-eth',
-  '1inch', 'synthetix-network-token', 'balancer', 'convex-finance', 'ribbon-finance',
+  'staked-ether', 'rocket-pool-eth', 'frax-ether', 'coinbase-wrapped-staked-eth',
+  '1inch', 'havven', 'balancer', 'convex-finance', 'ribbon-finance',
   // Layer 2s & Scaling
   'matic-network', 'loopring', 'metis-token', 'boba-network', 'zksync',
   // Gaming & Metaverse
-  'illuvium', 'stepn', 'apecoin', 'magic', 'treasure-tokens',
+  'illuvium', 'stepn', 'apecoin', 'magic',
 ];
 
 // Topics for enhanced SEO
