@@ -9,6 +9,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { hybridAuthMiddleware } from '@/lib/x402';
+import { coingeckoGet } from '@/lib/market-data';
+import { isUpstreamUnavailable, marketUnavailableResponse } from '@/lib/market-route-errors';
 
 const ENDPOINT = '/api/v1/exchanges';
 
@@ -22,22 +24,11 @@ export async function GET(request: NextRequest) {
   const perPage = Math.min(100, Math.max(1, parseInt(searchParams.get('per_page') || '50')));
 
   try {
-    const response = await fetch(
-      `https://api.coingecko.com/api/v3/exchanges?per_page=${perPage}&page=${page}`,
-      {
-        headers: {
-          Accept: 'application/json',
-          'User-Agent': 'CryptoDataAggregator/1.0',
-        },
-        next: { revalidate: 300 },
-      }
+    const data = await coingeckoGet<any[]>(
+      'exchanges',
+      { per_page: perPage, page },
+      { ttl: 300, revalidate: 300 }
     );
-
-    if (!response.ok) {
-      throw new Error(`Upstream API error: ${response.status}`);
-    }
-
-    const data = await response.json();
 
     // Transform exchange data
     const exchanges = data.map(
@@ -90,6 +81,10 @@ export async function GET(request: NextRequest) {
     );
   } catch (error) {
     console.error('[API] /v1/exchanges error:', error);
+
+    if (isUpstreamUnavailable(error)) {
+      return marketUnavailableResponse(error, { success: false });
+    }
 
     return NextResponse.json(
       { success: false, error: 'Failed to fetch exchanges' },

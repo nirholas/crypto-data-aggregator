@@ -6,6 +6,8 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { coingeckoGet } from '@/lib/market-data';
+import { isUpstreamUnavailable, marketUnavailableResponse } from '@/lib/market-route-errors';
 
 export const runtime = 'edge';
 export const revalidate = 60; // Cache for 60 seconds
@@ -43,42 +45,17 @@ function getInterval(days: number | 'max'): string | undefined {
   return undefined;
 }
 
-// Fetch market chart data from CoinGecko
+// Fetch market chart data from CoinGecko. Throws when the upstream cannot
+// serve it, so the route can tell a rate limit (503) from a bad coin (502).
 async function fetchMarketChart(
   coinId: string,
   days: number | 'max'
-): Promise<CoinGeckoMarketChart | null> {
-  try {
-    const params = new URLSearchParams({
-      vs_currency: 'usd',
-      days: days.toString(),
-    });
-
-    const interval = getInterval(days);
-    if (interval) {
-      params.set('interval', interval);
-    }
-
-    const response = await fetch(
-      `https://api.coingecko.com/api/v3/coins/${coinId}/market_chart?${params}`,
-      {
-        headers: {
-          'Accept': 'application/json',
-        },
-        next: { revalidate: 60 },
-      }
-    );
-
-    if (!response.ok) {
-      console.error(`CoinGecko API error: ${response.status}`);
-      return null;
-    }
-
-    return response.json();
-  } catch (error) {
-    console.error('Failed to fetch market chart:', error);
-    return null;
-  }
+): Promise<CoinGeckoMarketChart> {
+  return coingeckoGet<CoinGeckoMarketChart>(
+    `coins/${encodeURIComponent(coinId)}/market_chart`,
+    { vs_currency: 'usd', days: days.toString(), interval: getInterval(days) },
+    { ttl: 60, revalidate: 60 }
+  );
 }
 
 // Fetch OHLC data from CoinGecko
@@ -91,22 +68,11 @@ async function fetchOHLC(
     const validDays = [1, 7, 14, 30, 90, 180, 365];
     const ohlcDays = validDays.find(d => d >= days) || 'max';
 
-    const response = await fetch(
-      `https://api.coingecko.com/api/v3/coins/${coinId}/ohlc?vs_currency=usd&days=${ohlcDays}`,
-      {
-        headers: {
-          'Accept': 'application/json',
-        },
-        next: { revalidate: 60 },
-      }
+    return await coingeckoGet<number[][]>(
+      `coins/${encodeURIComponent(coinId)}/ohlc`,
+      { vs_currency: 'usd', days: ohlcDays },
+      { ttl: 60, revalidate: 60 }
     );
-
-    if (!response.ok) {
-      console.error(`CoinGecko OHLC API error: ${response.status}`);
-      return null;
-    }
-
-    return response.json();
   } catch (error) {
     console.error('Failed to fetch OHLC:', error);
     return null;
@@ -158,19 +124,24 @@ export async function GET(request: NextRequest) {
     }
 
     // Fetch both market chart and OHLC data in parallel
-    const [marketChart, ohlcRaw] = await Promise.all([
-      fetchMarketChart(coinId, days),
-      typeof days === 'number' && days <= 365 
-        ? fetchOHLC(coinId, days) 
-        : null,
-    ]);
+    // OHLC is optional and never rejects; the market chart decides the status.
+    const ohlcPromise =
+      typeof days === 'number' && days <= 365 ? fetchOHLC(coinId, days) : Promise.resolve(null);
 
-    if (!marketChart) {
+    let marketChart: CoinGeckoMarketChart;
+    try {
+      marketChart = await fetchMarketChart(coinId, days);
+    } catch (error) {
+      console.error('Failed to fetch market chart:', error);
+      if (isUpstreamUnavailable(error)) {
+        return marketUnavailableResponse(error);
+      }
       return NextResponse.json(
         { error: 'Failed to fetch chart data' },
         { status: 502 }
       );
     }
+    const ohlcRaw = await ohlcPromise;
 
     // Filter and transform data
     const prices = filterByTimeRange(marketChart.prices, range);

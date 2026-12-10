@@ -9,6 +9,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { hybridAuthMiddleware } from '@/lib/x402';
+import { coingeckoGet } from '@/lib/market-data';
+import { isUpstreamUnavailable, marketUnavailableResponse } from '@/lib/market-route-errors';
 
 const ENDPOINT = '/api/v1/trending';
 
@@ -18,19 +20,10 @@ export async function GET(request: NextRequest) {
   if (authResponse) return authResponse;
 
   try {
-    const response = await fetch('https://api.coingecko.com/api/v3/search/trending', {
-      headers: {
-        Accept: 'application/json',
-        'User-Agent': 'CryptoDataAggregator/1.0',
-      },
-      next: { revalidate: 300 },
+    const data = await coingeckoGet<any>('search/trending', undefined, {
+      ttl: 300,
+      revalidate: 300,
     });
-
-    if (!response.ok) {
-      throw new Error(`Upstream API error: ${response.status}`);
-    }
-
-    const data = await response.json();
 
     // Transform trending coins
     const coins =
@@ -113,6 +106,10 @@ export async function GET(request: NextRequest) {
     );
   } catch (error) {
     console.error('[API] /v1/trending error:', error);
+
+    if (isUpstreamUnavailable(error)) {
+      return marketUnavailableResponse(error, { success: false });
+    }
 
     return NextResponse.json(
       { success: false, error: 'Failed to fetch trending data' },

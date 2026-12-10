@@ -9,6 +9,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { hybridAuthMiddleware } from '@/lib/x402';
+import { coingeckoGet } from '@/lib/market-data';
+import { isUpstreamUnavailable, marketUnavailableResponse, upstreamStatus } from '@/lib/market-route-errors';
 
 const ENDPOINT = '/api/v1/coin';
 
@@ -27,28 +29,18 @@ export async function GET(
   }
 
   try {
-    const response = await fetch(
-      `https://api.coingecko.com/api/v3/coins/${coinId}?localization=false&tickers=true&market_data=true&community_data=true&developer_data=false&sparkline=true`,
+    const data = await coingeckoGet<any>(
+      `coins/${encodeURIComponent(coinId)}`,
       {
-        headers: {
-          Accept: 'application/json',
-          'User-Agent': 'CryptoDataAggregator/1.0',
-        },
-        next: { revalidate: 60 },
-      }
+        localization: false,
+        tickers: true,
+        market_data: true,
+        community_data: true,
+        developer_data: false,
+        sparkline: true,
+      },
+      { ttl: 60, revalidate: 60 }
     );
-
-    if (!response.ok) {
-      if (response.status === 404) {
-        return NextResponse.json(
-          { success: false, error: 'Coin not found', coinId },
-          { status: 404 }
-        );
-      }
-      throw new Error(`Upstream API error: ${response.status}`);
-    }
-
-    const data = await response.json();
 
     // Transform to cleaner structure
     const coin = {
@@ -120,6 +112,17 @@ export async function GET(
     );
   } catch (error) {
     console.error(`[API] /v1/coin/${coinId} error:`, error);
+
+    if (upstreamStatus(error) === 404) {
+      return NextResponse.json(
+        { success: false, error: 'Coin not found', coinId },
+        { status: 404 }
+      );
+    }
+
+    if (isUpstreamUnavailable(error)) {
+      return marketUnavailableResponse(error, { success: false, coinId });
+    }
 
     return NextResponse.json(
       {

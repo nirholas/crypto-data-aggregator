@@ -13,6 +13,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withX402 } from '@x402/next';
 import { x402Server, getRouteConfig } from '@/lib/x402-server';
+import { coingeckoGet } from '@/lib/market-data';
+import { isUpstreamUnavailable, marketUnavailableResponse } from '@/lib/market-route-errors';
 
 export const runtime = 'nodejs';
 
@@ -90,14 +92,11 @@ async function handler(
     
     // Fetch current prices from CoinGecko
     const coinIds = clientPortfolio.holdings.map(h => h.coinId).join(',');
-    const pricesRes = await fetch(
-      `https://api.coingecko.com/api/v3/simple/price?ids=${coinIds}&vs_currencies=usd`,
-      { next: { revalidate: 60 } }
+    const prices = await coingeckoGet<Record<string, { usd: number }>>(
+      'simple/price',
+      { ids: coinIds, vs_currencies: 'usd' },
+      { ttl: 60, revalidate: 60 }
     );
-    
-    const prices: Record<string, { usd: number }> = pricesRes.ok 
-      ? await pricesRes.json() 
-      : {};
     
     // Calculate enriched holdings with current prices
     let totalValue = 0;
@@ -199,6 +198,11 @@ async function handler(
     });
   } catch (error) {
     console.error('Error exporting portfolio:', error);
+    // Without current prices the export would report every position at cost
+    // (zero profit and loss). Answer 503 so the caller retries instead.
+    if (isUpstreamUnavailable(error)) {
+      return marketUnavailableResponse(error) as NextResponse<{ error: string }>;
+    }
     return NextResponse.json({ error: 'Failed to export portfolio' }, { status: 500 });
   }
 }

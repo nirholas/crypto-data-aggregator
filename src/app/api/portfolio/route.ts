@@ -1,13 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getLatestNews, NewsArticle } from '@/lib/crypto-news';
+import { coingeckoGet } from '@/lib/market-data';
 
 export const runtime = 'edge';
 
 // DexScreener API (FREE - no key needed, supports ANY token on any DEX)
 const DEXSCREENER_API = 'https://api.dexscreener.com/latest/dex';
-
-// CoinGecko API as fallback for major coins
-const COINGECKO_API = 'https://api.coingecko.com/api/v3';
 
 // Common aliases for news matching (expand search terms)
 const COIN_ALIASES: Record<string, string[]> = {
@@ -134,25 +132,27 @@ async function searchDexScreener(query: string): Promise<TokenInfo | null> {
 async function searchCoinGecko(query: string): Promise<TokenInfo | null> {
   try {
     // Search for the coin
-    const searchResponse = await fetch(
-      `${COINGECKO_API}/search?query=${encodeURIComponent(query)}`,
-      { headers: { 'Accept': 'application/json' } }
+    const searchData = await coingeckoGet<{ coins?: Array<{ id: string; symbol?: string; name?: string }> }>(
+      'search',
+      { query },
+      { ttl: 60 }
     );
-    
-    if (!searchResponse.ok) return null;
-    
-    const searchData = await searchResponse.json();
     const coin = searchData.coins?.[0];
     
     if (!coin) return null;
     
     // Get price data
-    const priceResponse = await fetch(
-      `${COINGECKO_API}/simple/price?ids=${coin.id}&vs_currencies=usd&include_24hr_change=true&include_24hr_vol=true&include_market_cap=true`,
-      { headers: { 'Accept': 'application/json' } }
-    );
-    
-    const priceData = priceResponse.ok ? await priceResponse.json() : {};
+    const priceData = await coingeckoGet<Record<string, Record<string, number>>>(
+      'simple/price',
+      {
+        ids: coin.id,
+        vs_currencies: 'usd',
+        include_24hr_change: true,
+        include_24hr_vol: true,
+        include_market_cap: true,
+      },
+      { ttl: 60 }
+    ).catch(() => ({}) as Record<string, Record<string, number>>);
     const price = priceData[coin.id] || {};
     
     return {

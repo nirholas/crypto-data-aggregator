@@ -9,6 +9,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { hybridAuthMiddleware } from '@/lib/x402';
+import { coingeckoGet } from '@/lib/market-data';
+import { isUpstreamUnavailable, marketUnavailableResponse, upstreamStatus } from '@/lib/market-route-errors';
 
 const ENDPOINT = '/api/v1/historical';
 
@@ -31,28 +33,11 @@ export async function GET(
 
   try {
     // Fetch market chart data
-    const response = await fetch(
-      `https://api.coingecko.com/api/v3/coins/${coinId}/market_chart?vs_currency=usd&days=${days}&interval=${interval === 'daily' ? 'daily' : ''}`,
-      {
-        headers: {
-          Accept: 'application/json',
-          'User-Agent': 'CryptoDataAggregator/1.0',
-        },
-        next: { revalidate: 300 },
-      }
+    const data = await coingeckoGet<any>(
+      `coins/${encodeURIComponent(coinId)}/market_chart`,
+      { vs_currency: 'usd', days, interval: interval === 'daily' ? 'daily' : '' },
+      { ttl: 300, revalidate: 300 }
     );
-
-    if (!response.ok) {
-      if (response.status === 404) {
-        return NextResponse.json(
-          { success: false, error: 'Coin not found', coinId },
-          { status: 404 }
-        );
-      }
-      throw new Error(`Upstream API error: ${response.status}`);
-    }
-
-    const data = await response.json();
 
     // Transform to OHLCV-like structure
     const prices =
@@ -123,6 +108,17 @@ export async function GET(
     );
   } catch (error) {
     console.error(`[API] /v1/historical/${coinId} error:`, error);
+
+    if (upstreamStatus(error) === 404) {
+      return NextResponse.json(
+        { success: false, error: 'Coin not found', coinId },
+        { status: 404 }
+      );
+    }
+
+    if (isUpstreamUnavailable(error)) {
+      return marketUnavailableResponse(error, { success: false, coinId });
+    }
 
     return NextResponse.json(
       { success: false, error: 'Failed to fetch historical data', coinId },

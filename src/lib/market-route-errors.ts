@@ -14,7 +14,33 @@ interface UpstreamErrorLike {
   retryAfter?: number;
 }
 
-export function marketUnavailableResponse(error: unknown): Response {
+/**
+ * True when a failure is worth retrying later: a rate limit, a timeout, a
+ * network failure or a 5xx from the data provider. A 4xx other than 429 (an
+ * unknown coin, a bad parameter) is the caller's problem and never clears up
+ * by waiting, so routes keep answering those themselves.
+ */
+export function isUpstreamUnavailable(error: unknown): boolean {
+  const e = error as (UpstreamErrorLike & { name?: string }) | null;
+  if (!e || e.name !== 'MarketDataError') return false;
+  const status = e.statusCode;
+  return status === undefined || status === 429 || status >= 500;
+}
+
+/** HTTP status CoinGecko returned for a failed shared-client call, when there was one. */
+export function upstreamStatus(error: unknown): number | undefined {
+  const e = error as (UpstreamErrorLike & { name?: string }) | null;
+  return e && e.name === 'MarketDataError' ? e.statusCode : undefined;
+}
+
+/**
+ * @param extra - Fields merged into the body first, so a route can keep its
+ *   own envelope (for example `{ success: false }`) next to the error code.
+ */
+export function marketUnavailableResponse(
+  error: unknown,
+  extra: Record<string, unknown> = {}
+): Response {
   const e = (error ?? {}) as UpstreamErrorLike;
   const retryAfter =
     typeof e.retryAfter === 'number' && e.retryAfter > 0
@@ -25,7 +51,7 @@ export function marketUnavailableResponse(error: unknown): Response {
     : 'The upstream market data provider did not return data. Retry after the delay in the Retry-After header.';
 
   return Response.json(
-    { error: 'market_data_unavailable', message, retry_after: retryAfter },
+    { ...extra, error: 'market_data_unavailable', message, retry_after: retryAfter },
     {
       status: 503,
       headers: {

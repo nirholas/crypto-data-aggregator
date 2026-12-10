@@ -9,6 +9,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { hybridAuthMiddleware } from '@/lib/x402';
+import { coingeckoGet } from '@/lib/market-data';
+import { isUpstreamUnavailable, marketUnavailableResponse } from '@/lib/market-route-errors';
 
 const ENDPOINT = '/api/v1/alerts';
 
@@ -32,22 +34,18 @@ export async function GET(request: NextRequest) {
 
   try {
     // Fetch top coins to generate alerts from real data
-    const response = await fetch(
-      'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&sparkline=false&price_change_percentage=1h,24h,7d',
+    const coins = await coingeckoGet<any[]>(
+      'coins/markets',
       {
-        headers: {
-          Accept: 'application/json',
-          'User-Agent': 'CryptoDataAggregator/1.0',
-        },
-        next: { revalidate: 60 },
-      }
+        vs_currency: 'usd',
+        order: 'market_cap_desc',
+        per_page: 100,
+        page: 1,
+        sparkline: false,
+        price_change_percentage: '1h,24h,7d',
+      },
+      { ttl: 60, revalidate: 60 }
     );
-
-    if (!response.ok) {
-      throw new Error(`Upstream API error: ${response.status}`);
-    }
-
-    const coins = await response.json();
     const alerts: PriceAlert[] = [];
     const now = new Date().toISOString();
 
@@ -178,6 +176,10 @@ export async function GET(request: NextRequest) {
     );
   } catch (error) {
     console.error('[API] /v1/alerts error:', error);
+
+    if (isUpstreamUnavailable(error)) {
+      return marketUnavailableResponse(error, { success: false });
+    }
 
     return NextResponse.json(
       { success: false, error: 'Failed to generate alerts' },

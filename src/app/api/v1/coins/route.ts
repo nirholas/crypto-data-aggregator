@@ -9,6 +9,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { hybridAuthMiddleware } from '@/lib/x402';
+import { coingeckoGet } from '@/lib/market-data';
+import { isUpstreamUnavailable, marketUnavailableResponse } from '@/lib/market-route-errors';
 
 const ENDPOINT = '/api/v1/coins';
 
@@ -26,26 +28,19 @@ export async function GET(request: NextRequest) {
   const sparkline = searchParams.get('sparkline') === 'true';
 
   try {
-    // Build CoinGecko API URL
-    let url = `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=${order}&per_page=${perPage}&page=${page}&sparkline=${sparkline}&price_change_percentage=24h,7d,30d`;
-
-    if (ids) {
-      url += `&ids=${ids}`;
-    }
-
-    const response = await fetch(url, {
-      headers: {
-        Accept: 'application/json',
-        'User-Agent': 'CryptoDataAggregator/1.0',
+    const data = await coingeckoGet<unknown[]>(
+      'coins/markets',
+      {
+        vs_currency: 'usd',
+        order,
+        per_page: perPage,
+        page,
+        sparkline,
+        price_change_percentage: '24h,7d,30d',
+        ids,
       },
-      next: { revalidate: 60 }, // Cache for 1 minute
-    });
-
-    if (!response.ok) {
-      throw new Error(`Upstream API error: ${response.status}`);
-    }
-
-    const data = await response.json();
+      { ttl: 60, revalidate: 60 }
+    );
 
     return NextResponse.json(
       {
@@ -70,6 +65,10 @@ export async function GET(request: NextRequest) {
     );
   } catch (error) {
     console.error('[API] /v1/coins error:', error);
+
+    if (isUpstreamUnavailable(error)) {
+      return marketUnavailableResponse(error, { success: false });
+    }
 
     return NextResponse.json(
       {

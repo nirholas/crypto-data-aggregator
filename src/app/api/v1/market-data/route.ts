@@ -9,6 +9,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { hybridAuthMiddleware } from '@/lib/x402';
+import { coingeckoGet } from '@/lib/market-data';
+import { isUpstreamUnavailable, marketUnavailableResponse } from '@/lib/market-route-errors';
 
 const ENDPOINT = '/api/v1/market-data';
 
@@ -19,25 +21,19 @@ export async function GET(request: NextRequest) {
 
   try {
     // Fetch global data and trending in parallel
-    const [globalResponse, trendingResponse] = await Promise.all([
-      fetch('https://api.coingecko.com/api/v3/global', {
-        headers: {
-          Accept: 'application/json',
-          'User-Agent': 'CryptoDataAggregator/1.0',
-        },
-        next: { revalidate: 120 },
-      }),
-      fetch('https://api.coingecko.com/api/v3/search/trending', {
-        headers: {
-          Accept: 'application/json',
-          'User-Agent': 'CryptoDataAggregator/1.0',
-        },
-        next: { revalidate: 300 },
-      }),
+    const [globalResult, trendingResult] = await Promise.allSettled([
+      coingeckoGet<any>('global', undefined, { ttl: 120, revalidate: 120 }),
+      coingeckoGet<any>('search/trending', undefined, { ttl: 300, revalidate: 300 }),
     ]);
 
-    const globalData = globalResponse.ok ? await globalResponse.json() : null;
-    const trendingData = trendingResponse.ok ? await trendingResponse.json() : null;
+    // One half may be missing and the response still useful; with neither
+    // there is nothing to serve, so surface the failure (503 when retryable).
+    if (globalResult.status === 'rejected' && trendingResult.status === 'rejected') {
+      throw globalResult.reason;
+    }
+
+    const globalData = globalResult.status === 'fulfilled' ? globalResult.value : null;
+    const trendingData = trendingResult.status === 'fulfilled' ? trendingResult.value : null;
 
     // Transform global data
     const global = globalData?.data
@@ -117,6 +113,10 @@ export async function GET(request: NextRequest) {
     );
   } catch (error) {
     console.error('[API] /v1/market-data error:', error);
+
+    if (isUpstreamUnavailable(error)) {
+      return marketUnavailableResponse(error, { success: false });
+    }
 
     return NextResponse.json(
       { success: false, error: 'Failed to fetch market data' },
