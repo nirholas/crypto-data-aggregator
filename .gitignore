@@ -30,3 +30,6 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .vercel
+
+# MkDocs build output (see docs/guides/docs-deployment.md)
+/site/
