@@ -202,8 +202,6 @@ case "${1:-help}" in
     scripts)
         sync_scripts
         ;;
-    readmes)
-            ;;
     compare)
         compare_repos
         ;;
