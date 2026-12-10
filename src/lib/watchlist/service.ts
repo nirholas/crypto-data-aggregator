@@ -10,6 +10,7 @@
  */
 
 import { kv } from '@vercel/kv';
+import { coingeckoGet } from '@/lib/market-data';
 
 // =============================================================================
 // Types
@@ -229,20 +230,18 @@ export async function getWatchlistWithPrices(
   const coinIds = watchlist.items.map(i => i.coinId).join(',');
   
   try {
-    const response = await fetch(
-      `https://api.coingecko.com/api/v3/simple/price?ids=${coinIds}&vs_currencies=usd&include_24hr_change=true`
+    const priceData = await coingeckoGet<Record<string, { usd: number }>>(
+      'simple/price',
+      { ids: coinIds, vs_currencies: 'usd', include_24hr_change: true },
+      { ttl: 30 }
     );
-    
-    if (response.ok) {
-      const priceData = await response.json();
-      const prices: Record<string, number> = {};
-      
-      for (const coinId of Object.keys(priceData)) {
-        prices[coinId] = priceData[coinId].usd;
-      }
-      
-      return { watchlist, prices };
+    const prices: Record<string, number> = {};
+
+    for (const coinId of Object.keys(priceData)) {
+      prices[coinId] = priceData[coinId].usd;
     }
+
+    return { watchlist, prices };
   } catch (error) {
     console.error('Failed to fetch prices:', error);
   }

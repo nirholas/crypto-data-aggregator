@@ -20,6 +20,7 @@
  */
 
 import crypto from 'crypto';
+import { coingeckoGet } from './market-data';
 
 // =============================================================================
 // TYPES
@@ -881,15 +882,13 @@ async function fetchCoinPrices(symbols: string[]): Promise<Record<string, number
   // Use CoinGecko for price data
   try {
     const ids = symbols.map(s => s.toLowerCase()).join(',');
-    const response = await fetch(
-      `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd`
+    const data = await coingeckoGet<Record<string, { usd: number }>>(
+      'simple/price',
+      { ids, vs_currencies: 'usd' },
+      { ttl: 30 }
     );
-    
-    if (response.ok) {
-      const data = await response.json();
-      for (const [id, priceData] of Object.entries(data)) {
-        prices[id.toUpperCase()] = (priceData as { usd: number }).usd;
-      }
+    for (const [id, priceData] of Object.entries(data)) {
+      prices[id.toUpperCase()] = priceData.usd;
     }
   } catch (error) {
     console.error('Failed to fetch prices:', error);

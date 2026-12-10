@@ -10,6 +10,7 @@
 
 import { CACHE_TTL } from './external-apis';
 import { cache } from './cache';
+import { coingeckoGet } from './market-data';
 
 const BASE_URL = 'https://open-api.coinglass.com/public/v2';
 
@@ -704,14 +705,12 @@ export async function getLiquidationHeatmap(
   
   let currentPrice = 0;
   try {
-    const priceRes = await fetch(
-      `https://api.coingecko.com/api/v3/simple/price?ids=${coinId}&vs_currencies=usd`,
-      { next: { revalidate: 60 } }
+    const priceData = await coingeckoGet<Record<string, { usd?: number }>>(
+      'simple/price',
+      { ids: coinId, vs_currencies: 'usd' },
+      { ttl: 60 }
     );
-    if (priceRes.ok) {
-      const priceData = await priceRes.json();
-      currentPrice = priceData[coinId]?.usd || 0;
-    }
+    currentPrice = priceData[coinId]?.usd || 0;
   } catch (error) {
     console.error('Failed to fetch price for liquidation heatmap:', error);
   }

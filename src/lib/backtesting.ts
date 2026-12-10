@@ -15,7 +15,7 @@
  * @module backtesting
  */
 
-import { getTopCoins, type TokenPrice } from './market-data';
+import { coingeckoGet, getTopCoins, type TokenPrice } from './market-data';
 import { aiCache } from './cache';
 import { db } from './database';
 
@@ -394,33 +394,35 @@ async function getHistoricalData(
   
   try {
     // Fetch historical market data from CoinGecko
-    const response = await fetch(
-      `https://api.coingecko.com/api/v3/coins/${geckoId}/market_chart/range?vs_currency=usd&from=${Math.floor(start.getTime() / 1000)}&to=${Math.floor(end.getTime() / 1000)}`,
-      { next: { revalidate: 3600 } }
+    const data = await coingeckoGet<{ prices?: [number, number][]; total_volumes?: [number, number][] }>(
+      `coins/${encodeURIComponent(geckoId)}/market_chart/range`,
+      {
+        vs_currency: 'usd',
+        from: Math.floor(start.getTime() / 1000),
+        to: Math.floor(end.getTime() / 1000),
+      },
+      { ttl: 3600, revalidate: 3600 }
     );
     
-    if (response.ok) {
-      const data = await response.json();
-      const prices = data.prices || [];
-      const volumes = data.total_volumes || [];
+    const prices = data.prices || [];
+    const volumes = data.total_volumes || [];
+    
+    const result: HistoricalDataPoint[] = [];
+    
+    for (let i = 0; i < prices.length; i++) {
+      const [timestamp, price] = prices[i];
+      const volume = volumes[i]?.[1] || 0;
       
-      const result: HistoricalDataPoint[] = [];
-      
-      for (let i = 0; i < prices.length; i++) {
-        const [timestamp, price] = prices[i];
-        const volume = volumes[i]?.[1] || 0;
-        
-        result.push({
-          timestamp: new Date(timestamp).toISOString(),
-          price,
-          volume,
-          sentiment: undefined, // Not available from price API
-          newsCount: undefined,
-        });
-      }
-      
-      return result;
+      result.push({
+        timestamp: new Date(timestamp).toISOString(),
+        price,
+        volume,
+        sentiment: undefined, // Not available from price API
+        newsCount: undefined,
+      });
     }
+    
+    return result;
   } catch (error) {
     console.error('Failed to fetch historical data from CoinGecko:', error);
   }

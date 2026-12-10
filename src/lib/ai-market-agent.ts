@@ -17,6 +17,8 @@
  * @module ai-market-agent
  */
 
+import { coingeckoProxyUrl } from './coingecko-proxy';
+
 // =============================================================================
 // Types & Interfaces
 // =============================================================================
@@ -390,8 +392,13 @@ export class AIMarketAgent {
   private async fetchPriceData(): Promise<PriceData[]> {
     try {
       const response = await fetch(
-        'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=50&sparkline=false&price_change_percentage=24h',
-        { next: { revalidate: 60 } }
+        coingeckoProxyUrl('coins/markets', {
+          vs_currency: 'usd',
+          order: 'market_cap_desc',
+          per_page: 50,
+          sparkline: false,
+          price_change_percentage: '24h',
+        })
       );
       
       if (!response.ok) throw new Error('CoinGecko API error');

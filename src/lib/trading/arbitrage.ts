@@ -7,6 +7,8 @@
  * Uses real exchange APIs - no mock data.
  */
 
+import { coingeckoGet } from '../market-data';
+
 // Types
 export interface SpotPrice {
   exchange: string;
@@ -584,14 +586,11 @@ export async function scanCrossChainArbitrage(): Promise<CrossChainArbitrage[]> 
   for (const token of tokens) {
     try {
       // Fetch prices across chains from CoinGecko
-      const response = await fetch(
-        `https://api.coingecko.com/api/v3/coins/${token.geckoId}?localization=false&tickers=true&market_data=true`,
-        { next: { revalidate: 30 } }
+      const data = await coingeckoGet<any>(
+        `coins/${encodeURIComponent(token.geckoId)}`,
+        { localization: false, tickers: true, market_data: true },
+        { ttl: 30, revalidate: 30 }
       );
-      
-      if (!response.ok) continue;
-      
-      const data = await response.json();
       const basePrice = data.market_data?.current_price?.usd || 0;
       
       if (basePrice === 0) continue;

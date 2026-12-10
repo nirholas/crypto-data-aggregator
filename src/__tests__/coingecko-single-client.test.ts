@@ -30,21 +30,6 @@ const PENDING: string[] = [
   'src/components/SocialBuzz.tsx',
   'src/components/VolatilityAnalysis.tsx',
   'src/components/alerts/AlertsProvider.tsx',
-  'src/lib/additional-sources.ts',
-  'src/lib/ai-market-agent.ts',
-  'src/lib/backtesting.ts',
-  'src/lib/coingecko-proxy.ts',
-  'src/lib/coinglass.ts',
-  'src/lib/exchange-sync.ts',
-  'src/lib/exports/service.ts',
-  'src/lib/external-apis.ts',
-  'src/lib/health-check.ts',
-  'src/lib/portfolio-history.ts',
-  'src/lib/premium-whales.ts',
-  'src/lib/price-websocket.ts',
-  'src/lib/trading/arbitrage.ts',
-  'src/lib/tradingview/datafeed.ts',
-  'src/lib/watchlist/service.ts',
 ];
 
 const root = process.cwd();

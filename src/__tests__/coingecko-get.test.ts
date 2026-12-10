@@ -166,4 +166,23 @@ describe('coingeckoGet', () => {
     expect(await run(false)).toBe(15);
     expect(await run(true)).toBe(0);
   });
+
+  it('with fresh: true skips the cached copy and the last-good fallback', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(async () => jsonResponse({ ok: 1 }))
+      .mockImplementationOnce(async () => jsonResponse({ ok: 2 }))
+      .mockImplementationOnce(async () => jsonResponse({}, { status: 429 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { coingeckoGet } = await load();
+
+    expect(await coingeckoGet('ping', undefined, { fresh: true })).toEqual({ ok: 1 });
+    expect(await coingeckoGet('ping', undefined, { fresh: true })).toEqual({ ok: 2 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    const error = await coingeckoGet('ping', undefined, { fresh: true }).catch((e) => e);
+    expect(error.statusCode).toBe(429);
+    // The same call without fresh still recovers from the stored copy.
+    expect(await coingeckoGet('ping')).toEqual({ ok: 2 });
+  });
 });

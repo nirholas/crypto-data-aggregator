@@ -6,6 +6,7 @@
  */
 
 import { kv } from '@vercel/kv';
+import { coingeckoGet, MarketDataError } from '@/lib/market-data';
 import { x402Server, getServerStatus as getX402ServerStatus } from '@/lib/x402/server';
 
 // =============================================================================
@@ -127,25 +128,23 @@ async function checkCoinGecko(): Promise<HealthCheck> {
   const start = Date.now();
   
   try {
-    const response = await fetch('https://api.coingecko.com/api/v3/ping', {
-      signal: AbortSignal.timeout(5000), // 5 second timeout
-    });
-    
-    if (!response.ok) {
-      return {
-        name: 'coingecko',
-        status: 'degraded',
-        responseTime: Date.now() - start,
-        error: `HTTP ${response.status}`,
-      };
-    }
-    
+    // fresh: a probe must show what CoinGecko does now, not the last good copy.
+    await coingeckoGet('ping', undefined, { timeoutMs: 5000, revalidate: 0, fresh: true });
+
     return {
       name: 'coingecko',
       status: 'healthy',
       responseTime: Date.now() - start,
     };
   } catch (error) {
+    if (error instanceof MarketDataError && error.statusCode !== undefined) {
+      return {
+        name: 'coingecko',
+        status: 'degraded',
+        responseTime: Date.now() - start,
+        error: `HTTP ${error.statusCode}`,
+      };
+    }
     return {
       name: 'coingecko',
       status: 'unhealthy',

@@ -11,6 +11,8 @@
  * Compatible with TradingView Charting Library
  */
 
+import { coingeckoGet } from '../market-data';
+
 // =============================================================================
 // Types - UDF Protocol
 // =============================================================================
@@ -542,32 +544,31 @@ async function fetchQuote(symbol: string): Promise<Quote> {
   // Fallback to CoinGecko for less common pairs
   try {
     const geckoId = symbolToGeckoId(baseSymbol);
-    const response = await fetch(
-      `https://api.coingecko.com/api/v3/simple/price?ids=${geckoId}&vs_currencies=usd&include_24hr_change=true&include_24hr_vol=true`,
-      { next: { revalidate: 60 } }
+    const data = await coingeckoGet<
+      Record<string, { usd: number; usd_24h_change?: number; usd_24h_vol?: number }>
+    >(
+      'simple/price',
+      { ids: geckoId, vs_currencies: 'usd', include_24hr_change: true, include_24hr_vol: true },
+      { ttl: 60 }
     );
-    
-    if (response.ok) {
-      const data = await response.json();
-      const coinData = data[geckoId];
-      if (coinData) {
-        const lastPrice = coinData.usd;
-        const change24h = coinData.usd_24h_change || 0;
-        const prevClose = lastPrice / (1 + change24h / 100);
-        
-        return {
-          lastPrice: round(lastPrice, 2),
-          bid: round(lastPrice * 0.9999, 2),
-          ask: round(lastPrice * 1.0001, 2),
-          open: round(prevClose, 2),
-          high: round(lastPrice * 1.02, 2),
-          low: round(lastPrice * 0.98, 2),
-          prevClose: round(prevClose, 2),
-          change: round(lastPrice - prevClose, 2),
-          changePercent: round(change24h, 2),
-          volume: coinData.usd_24h_vol || 0,
-        };
-      }
+    const coinData = data[geckoId];
+    if (coinData) {
+      const lastPrice = coinData.usd;
+      const change24h = coinData.usd_24h_change || 0;
+      const prevClose = lastPrice / (1 + change24h / 100);
+
+      return {
+        lastPrice: round(lastPrice, 2),
+        bid: round(lastPrice * 0.9999, 2),
+        ask: round(lastPrice * 1.0001, 2),
+        open: round(prevClose, 2),
+        high: round(lastPrice * 1.02, 2),
+        low: round(lastPrice * 0.98, 2),
+        prevClose: round(prevClose, 2),
+        change: round(lastPrice - prevClose, 2),
+        changePercent: round(change24h, 2),
+        volume: coinData.usd_24h_vol || 0,
+      };
     }
   } catch (error) {
     console.error('Failed to fetch quote from CoinGecko:', error);

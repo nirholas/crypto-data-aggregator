@@ -1,7 +1,7 @@
 /**
  * Same-origin read-only proxy for CoinGecko, used by browser code.
  *
- * Browser components must not call api.coingecko.com directly: the request
+ * Browser components must not call the CoinGecko host directly: the request
  * would carry no key and no rate-limit handling, and a key must never be sent
  * to the browser. They call `/api/coingecko/<path>` instead, and the route in
  * `src/app/api/coingecko/[...path]/route.ts` forwards an allowlisted request

@@ -6,6 +6,8 @@
  * @module additional-sources
  */
 
+import { coingeckoGet } from './market-data';
+
 // =============================================================================
 // CRYPTOCOMPARE - Historical OHLCV Data
 // =============================================================================
@@ -414,9 +416,6 @@ export interface TokenUnlock {
   category: 'team' | 'investor' | 'ecosystem' | 'other';
 }
 
-// CoinGecko categories endpoint for upcoming unlocks info
-const COINGECKO_BASE = 'https://api.coingecko.com/api/v3';
-
 /**
  * Get upcoming token unlocks from DeFiLlama unlocks API (FREE)
  */
@@ -479,14 +478,11 @@ export async function getUpcomingUnlocks(days: number = 30): Promise<TokenUnlock
 async function getUpcomingUnlocksFromMarketData(days: number): Promise<TokenUnlock[]> {
   try {
     // Fetch top tokens and check for known upcoming unlocks
-    const response = await fetch(
-      `${COINGECKO_BASE}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&sparkline=false`,
-      { next: { revalidate: 3600 } }
+    const coins = await coingeckoGet<any[]>(
+      'coins/markets',
+      { vs_currency: 'usd', order: 'market_cap_desc', per_page: 100, page: 1, sparkline: false },
+      { ttl: 3600, revalidate: 3600 }
     );
-
-    if (!response.ok) return [];
-
-    const coins = await response.json();
     const unlocks: TokenUnlock[] = [];
 
     // Known tokens with upcoming vesting schedules (updated regularly)

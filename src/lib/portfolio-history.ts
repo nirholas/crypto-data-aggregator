@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef } from 'react';
+import { coingeckoProxyUrl } from './coingecko-proxy';
 
 /**
  * Portfolio History Tracker
@@ -269,7 +270,11 @@ export async function fetchHistoricalPrices(
       batch.map(async (coinId) => {
         try {
           const response = await fetch(
-            `https://api.coingecko.com/api/v3/coins/${coinId}/market_chart?vs_currency=usd&days=${days}&interval=daily`,
+            coingeckoProxyUrl(`coins/${encodeURIComponent(coinId)}/market_chart`, {
+              vs_currency: 'usd',
+              days,
+              interval: 'daily',
+            }),
             {
               headers: { 'Accept': 'application/json' },
               cache: 'force-cache',

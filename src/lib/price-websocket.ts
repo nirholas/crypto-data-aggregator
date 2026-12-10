@@ -5,6 +5,8 @@
  * Falls back to polling DeFiLlama/CoinGecko if WebSocket fails.
  */
 
+import { coingeckoProxyUrl } from './coingecko-proxy';
+
 // =============================================================================
 // TYPES
 // =============================================================================
@@ -270,7 +272,7 @@ async function fetchFromCoinCap(assets: string[]): Promise<Record<string, number
  */
 async function fetchFromCoinGecko(assets: string[]): Promise<Record<string, number>> {
   const response = await fetch(
-    `https://api.coingecko.com/api/v3/simple/price?ids=${assets.join(',')}&vs_currencies=usd`
+    coingeckoProxyUrl('simple/price', { ids: assets.join(','), vs_currencies: 'usd' })
   );
 
   if (!response.ok) throw new Error(`CoinGecko: ${response.status}`);

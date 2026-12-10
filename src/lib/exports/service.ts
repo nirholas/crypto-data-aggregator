@@ -15,6 +15,7 @@
  */
 
 import { Readable } from 'stream';
+import { coingeckoGet } from '@/lib/market-data';
 
 // =============================================================================
 // Types
@@ -377,23 +378,21 @@ async function fetchDataForExport(
     case 'prices':
       // Fetch from CoinGecko
       try {
-        const response = await fetch(
-          'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&sparkline=false',
-          { next: { revalidate: 300 } }
+        const data = await coingeckoGet<Record<string, unknown>[]>(
+          'coins/markets',
+          { vs_currency: 'usd', order: 'market_cap_desc', per_page: 100, sparkline: false },
+          { ttl: 300, revalidate: 300 }
         );
-        if (response.ok) {
-          const data = await response.json();
-          return data.slice(0, limit).map((coin: Record<string, unknown>) => ({
-            symbol: (coin.symbol as string).toUpperCase(),
-            name: coin.name,
-            price: coin.current_price,
-            marketCap: coin.market_cap,
-            volume24h: coin.total_volume,
-            change24h: coin.price_change_percentage_24h,
-            change7d: coin.price_change_percentage_7d_in_currency,
-            timestamp: new Date().toISOString(),
-          }));
-        }
+        return data.slice(0, limit).map((coin) => ({
+          symbol: (coin.symbol as string).toUpperCase(),
+          name: coin.name,
+          price: coin.current_price,
+          marketCap: coin.market_cap,
+          volume24h: coin.total_volume,
+          change24h: coin.price_change_percentage_24h,
+          change7d: coin.price_change_percentage_7d_in_currency,
+          timestamp: new Date().toISOString(),
+        }));
       } catch (error) {
         console.error('Failed to fetch prices for export:', error);
       }

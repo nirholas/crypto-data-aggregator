@@ -12,6 +12,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { PREMIUM_PRICING } from '@/lib/x402-config';
+import { coingeckoGet, MarketDataError } from '@/lib/market-data';
+import { isUpstreamUnavailable, marketUnavailableResponse } from '@/lib/market-route-errors';
 
 export const runtime = 'edge';
 
@@ -259,20 +261,22 @@ async function fetchEtherscanWhaleTransfers(
 }
 
 /**
- * Get current ETH price from CoinGecko
+ * Get current ETH price from CoinGecko.
+ *
+ * Throws when no price is available. A made-up price would turn every USD
+ * amount derived from it into fiction, so callers report the outage instead.
  */
 async function getEthPrice(): Promise<number> {
-  try {
-    const response = await fetch(
-      'https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd',
-      { next: { revalidate: 60 } }
-    );
-    if (!response.ok) return 4000; // Fallback
-    const data = await response.json();
-    return data.ethereum?.usd || 4000;
-  } catch {
-    return 4000;
+  const data = await coingeckoGet<{ ethereum?: { usd?: number } }>(
+    'simple/price',
+    { ids: 'ethereum', vs_currencies: 'usd' },
+    { ttl: 60 }
+  );
+  const price = data.ethereum?.usd;
+  if (typeof price !== 'number' || !(price > 0)) {
+    throw new MarketDataError('CoinGecko returned no ETH price', 502);
   }
+  return price;
 }
 
 /**
@@ -507,6 +511,9 @@ export async function analyzeWallet(request: NextRequest): Promise<NextResponse>
       },
     });
   } catch (error) {
+    if (isUpstreamUnavailable(error)) {
+      return marketUnavailableResponse(error) as NextResponse;
+    }
     return NextResponse.json(
       {
         error: 'Wallet analysis failed',

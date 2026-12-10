@@ -901,6 +901,12 @@ export interface CoinGeckoGetOptions {
   timeoutMs?: number;
   /** Next.js fetch cache window in seconds. Default 60. */
   revalidate?: number;
+  /**
+   * Skip the in-memory copy and the last-good fallback, so the result shows
+   * what the upstream does right now. For health probes, where serving old
+   * data would hide an outage.
+   */
+  fresh?: boolean;
 }
 
 type CoinGeckoQuery = string | Record<string, string | number | boolean | null | undefined>;
@@ -946,7 +952,7 @@ export async function coingeckoGet<T = unknown>(
   const cacheKey = `gecko:${suffix}`;
 
   const entry = cache.get(cacheKey) as CacheEntry<T> | undefined;
-  if (entry && Date.now() - entry.timestamp <= ttl * 1000) {
+  if (!opts.fresh && entry && Date.now() - entry.timestamp <= ttl * 1000) {
     return entry.data;
   }
 
@@ -970,6 +976,7 @@ export async function coingeckoGet<T = unknown>(
     if (status !== undefined && status >= 400 && status < 500 && status !== 429) {
       throw error;
     }
+    if (opts.fresh) throw error;
     return recoverOrFail<T>(cacheKey, error, undefined as T, { strict: true });
   }
 }

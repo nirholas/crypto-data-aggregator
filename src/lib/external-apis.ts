@@ -5,6 +5,8 @@
  * @module external-apis
  */
 
+import { COINGECKO_PUBLIC_BASE } from './coingecko';
+
 // =============================================================================
 // BASE URLs for External APIs
 // =============================================================================
@@ -35,7 +37,7 @@ export const EXTERNAL_APIS = {
   LLAMA_YIELDS: 'https://yields.llama.fi',
 
   // Existing
-  COINGECKO: 'https://api.coingecko.com/api/v3',
+  COINGECKO: COINGECKO_PUBLIC_BASE,
   DEFILLAMA: 'https://api.llama.fi',
   ALTERNATIVE_ME: 'https://api.alternative.me',
 } as const;
