@@ -26,8 +26,8 @@ export const revalidate = 60; // Revalidate every minute
 
 export default async function DefiPage() {
   const [protocols, chains, newsData] = await Promise.all([
-    getTopProtocols(30),
-    getTopChains(15),
+    getTopProtocols(30, { strict: true }),
+    getTopChains(15, { strict: true }),
     getDefiNews(10),
   ]);
 

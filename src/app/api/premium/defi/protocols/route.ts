@@ -18,6 +18,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withX402 } from '@x402/next';
 import { x402Server, getRouteConfig } from '@/lib/x402-server';
 import { getTopProtocols, getTopChains } from '@/lib/market-data';
+import { isUpstreamUnavailable, marketUnavailableResponse } from '@/lib/market-route-errors';
 
 export const runtime = 'nodejs';
 
@@ -123,7 +124,7 @@ async function handler(
 
   try {
     // Fetch all protocols
-    let protocols = await getTopProtocols(limit);
+    let protocols = await getTopProtocols(limit, { strict: true });
 
     // Apply filters
     if (category) {
@@ -154,7 +155,7 @@ async function handler(
     // Fetch chain data if requested
     let chains: Chain[] | undefined;
     if (includeChains) {
-      chains = await getTopChains();
+      chains = await getTopChains(20, { strict: true });
     }
 
     return NextResponse.json(
@@ -178,6 +179,13 @@ async function handler(
     );
   } catch (error) {
     console.error('Error in premium DeFi protocols route:', error);
+    if (isUpstreamUnavailable(error)) {
+      const unavailable = marketUnavailableResponse(error);
+      return new NextResponse(unavailable.body, {
+        status: unavailable.status,
+        headers: unavailable.headers,
+      });
+    }
     return NextResponse.json(
       { error: 'Failed to fetch DeFi protocol data', message: String(error) },
       { status: 500 }

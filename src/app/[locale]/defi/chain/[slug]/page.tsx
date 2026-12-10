@@ -25,7 +25,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const chain = await getChainBySlug(slug);
+  const chain = await getChainBySlug(slug, { strict: true });
   
   if (!chain) {
     return {
@@ -64,8 +64,8 @@ export async function generateStaticParams() {
 export default async function ChainPage({ params }: Props) {
   const { slug } = await params;
   const [chain, allProtocols] = await Promise.all([
-    getChainBySlug(slug),
-    getTopProtocols(100),
+    getChainBySlug(slug, { strict: true }),
+    getTopProtocols(100, { strict: true }),
   ]);
   
   if (!chain) {

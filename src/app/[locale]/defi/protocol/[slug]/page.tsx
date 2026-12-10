@@ -25,7 +25,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const protocol = await getProtocolBySlug(slug);
+  const protocol = await getProtocolBySlug(slug, { strict: true });
   
   if (!protocol) {
     return {
@@ -65,8 +65,8 @@ export async function generateStaticParams() {
 export default async function ProtocolPage({ params }: Props) {
   const { slug } = await params;
   const [protocol, relatedProtocols] = await Promise.all([
-    getProtocolBySlug(slug),
-    getTopProtocols(10),
+    getProtocolBySlug(slug, { strict: true }),
+    getTopProtocols(10, { strict: true }),
   ]);
   
   if (!protocol) {

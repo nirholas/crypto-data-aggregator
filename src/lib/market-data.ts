@@ -10,6 +10,7 @@
  */
 
 import { COINGECKO_PUBLIC_BASE, coingeckoAuthorize, coingeckoRequestConfig } from './coingecko';
+import { upstreamJson } from './upstream-fetch';
 
 const COINGECKO_BASE = COINGECKO_PUBLIC_BASE;
 const DEFILLAMA_BASE = 'https://api.llama.fi';
@@ -622,9 +623,17 @@ function recoverOrFail<T>(key: string, error: unknown, empty: T, opts?: StrictOp
   const good = getLastGood<T>(key);
   if (good !== undefined) return good;
   if (opts?.strict) {
-    throw error instanceof MarketDataError
-      ? error
-      : new MarketDataError(error instanceof Error ? error.message : 'Upstream request failed', 502);
+    if (error instanceof MarketDataError) throw error;
+    const typed = error as { name?: string; statusCode?: number; isRateLimited?: boolean; retryAfter?: number; regionRestricted?: boolean };
+    if (typed?.name === 'UpstreamUnavailableError') {
+      throw new MarketDataError(
+        (error as Error).message,
+        typed.regionRestricted ? 503 : typed.statusCode,
+        typed.isRateLimited ?? false,
+        typed.retryAfter
+      );
+    }
+    throw new MarketDataError(error instanceof Error ? error.message : 'Upstream request failed', 502);
   }
   return empty;
 }
@@ -1208,19 +1217,13 @@ export async function getFearGreedIndex(): Promise<FearGreedIndex | null> {
  * @param limit - Number of protocols to return
  * @returns Array of protocols sorted by TVL
  */
-export async function getTopProtocols(limit = 20): Promise<ProtocolTVL[]> {
+export async function getTopProtocols(limit = 20, opts?: StrictOption): Promise<ProtocolTVL[]> {
   const cacheKey = `protocols-${limit}`;
   const cached = getCached<ProtocolTVL[]>(cacheKey);
   if (cached) return cached.data;
 
   try {
-    const response = await fetchWithTimeout(`${DEFILLAMA_BASE}/protocols`);
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch protocols');
-    }
-
-    const data = await response.json();
+    const data = await upstreamJson<ProtocolTVL[]>(`${DEFILLAMA_BASE}/protocols`);
     const top = data
       .filter((p: ProtocolTVL) => p.tvl > 0)
       .sort((a: ProtocolTVL, b: ProtocolTVL) => b.tvl - a.tvl)
@@ -1230,7 +1233,7 @@ export async function getTopProtocols(limit = 20): Promise<ProtocolTVL[]> {
     return top;
   } catch (error) {
     console.error('Error fetching protocols:', error);
-    return [];
+    return recoverOrFail<ProtocolTVL[]>(cacheKey, error, [], opts);
   }
 }
 
@@ -1239,19 +1242,13 @@ export async function getTopProtocols(limit = 20): Promise<ProtocolTVL[]> {
  * @param limit - Number of chains to return
  * @returns Array of chains sorted by TVL
  */
-export async function getTopChains(limit = 20): Promise<ChainTVL[]> {
+export async function getTopChains(limit = 20, opts?: StrictOption): Promise<ChainTVL[]> {
   const cacheKey = `chains-${limit}`;
   const cached = getCached<ChainTVL[]>(cacheKey);
   if (cached) return cached.data;
 
   try {
-    const response = await fetchWithTimeout(`${DEFILLAMA_BASE}/v2/chains`);
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch chains');
-    }
-
-    const data = await response.json();
+    const data = await upstreamJson<ChainTVL[]>(`${DEFILLAMA_BASE}/v2/chains`);
     const top = data
       .sort((a: ChainTVL, b: ChainTVL) => (b.tvl || 0) - (a.tvl || 0))
       .slice(0, limit);
@@ -1260,7 +1257,7 @@ export async function getTopChains(limit = 20): Promise<ChainTVL[]> {
     return top;
   } catch (error) {
     console.error('Error fetching chains:', error);
-    return [];
+    return recoverOrFail<ChainTVL[]>(cacheKey, error, [], opts);
   }
 }
 
@@ -1962,9 +1959,12 @@ export function slugifyName(name: string): string {
  * its id, then a slugified name, so every slug the detail page can generate
  * resolves. Returns null when nothing matches, letting the page call notFound().
  */
-export async function getProtocolBySlug(slug: string): Promise<ProtocolTVL | null> {
+export async function getProtocolBySlug(
+  slug: string,
+  opts?: StrictOption
+): Promise<ProtocolTVL | null> {
   const normalized = slugifyName(slug);
-  const protocols = await getTopProtocols(200);
+  const protocols = await getTopProtocols(200, opts);
 
   return (
     protocols.find(
@@ -1982,9 +1982,9 @@ export async function getProtocolBySlug(slug: string): Promise<ProtocolTVL | nul
  * Matches against the CoinGecko id the chain listing exposes, then a slugified
  * name. Returns null when nothing matches.
  */
-export async function getChainBySlug(slug: string): Promise<ChainTVL | null> {
+export async function getChainBySlug(slug: string, opts?: StrictOption): Promise<ChainTVL | null> {
   const normalized = slugifyName(slug);
-  const chains = await getTopChains(200);
+  const chains = await getTopChains(200, opts);
 
   return (
     chains.find(
