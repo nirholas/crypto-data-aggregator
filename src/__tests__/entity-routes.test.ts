@@ -163,4 +163,24 @@ describe('soft 404 guard', () => {
     expect(existsSync(join(app, '(home)', 'loading.tsx'))).toBe(true);
     expect(existsSync(join(app, '[locale]', '(home)', 'loading.tsx'))).toBe(true);
   });
+
+  it('has no [locale] route directory that holds only a loading or error file', async () => {
+    // An orphan loading.tsx under a dynamic segment with no page never renders
+    // and only misleads the next reader about which routes exist.
+    const { readdirSync, statSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const src = join(process.cwd(), 'src');
+    const missing: string[] = [];
+    const visit = (dir: string) => {
+      const names = readdirSync(dir);
+      const hasPage = names.some((n) => /^(page|route)\.(tsx|ts|js|jsx)$/.test(n));
+      const children = names.filter((n) => statSync(join(dir, n)).isDirectory());
+      const holdsOnlySpecialFiles =
+        !hasPage && children.length === 0 && names.some((n) => /^(loading|error|not-found)\./.test(n));
+      if (holdsOnlySpecialFiles) missing.push(dir.slice(src.length + 1));
+      for (const child of children) visit(join(dir, child));
+    };
+    visit(join(src, 'app', '[locale]'));
+    expect(missing).toEqual([]);
+  });
 });
