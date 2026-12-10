@@ -53,7 +53,7 @@ curl "https://crypto-data-aggregator.modelcontextprotocol.name/api/market/compar
 
 Upstream providers rate-limit unauthenticated requests. When an upstream is rate limiting or down, every data route (`/api/market/*`, `/api/v1/defi`, `/api/v1/export`, `/api/premium/defi/protocols`, `/api/v2/*`, `/api/exchanges`) serves the last good value if one is cached and otherwise answers HTTP 503 with a `Retry-After` header and `Cache-Control: no-store`. It never answers an empty 200. Set `COINGECKO_API_KEY` to avoid the CoinGecko limit (see [Environment Variables](#environment-variables)).
 
-Pages behave the same way: an unknown coin, exchange, category, source or article id answers a real HTTP 404, and a page that cannot load its data because the upstream is limited shows an error state with a **Try again** button instead of an empty table (the empty result is not cached). An upstream that fails or is rate limited never turns a real coin into a 404.
+Pages behave the same way: an unknown coin, exchange, market category, news topic or category, source or article id answers a real HTTP 404, and a page that cannot load its data because the upstream is limited shows an error state with a **Try again** button instead of an empty table (the empty result is not cached). An upstream that fails or is rate limited never turns a real coin into a 404.
 
 ---
 

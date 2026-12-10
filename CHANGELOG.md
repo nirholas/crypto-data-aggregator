@@ -220,6 +220,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`src/lib/upstream-fetch.ts`** - one fetch for Binance, Bybit, Kraken and DefiLlama: timeout, bounded backoff, `Retry-After`, region-block detection (HTTP 451), typed `UpstreamUnavailableError`. A test fails on a bare `fetch` to those hosts.
 - **Binance 451 on Cloud Run** - candles and tickers fall back to Kraken, perpetual funding and open interest to Bybit; account sync answers 503 naming the region restriction.
 - **Alert emails** - `getCoinUrl` no longer links to `/coin/<symbol>`; it resolves through the shared symbol map (SNX and ORDI ids corrected) or links to `/markets`.
+- **Topic and category pages** - `/topic/<unknown>` and `/category/<unknown>` (with and without a locale prefix) answer 404 instead of a thin generic 200. The valid ids live in `src/lib/news-topics.ts` and `src/lib/news-categories.ts`; related links that pointed at undefined topics (`bitcoin`, `defi`, `ethereum`, `nft`) now go to their categories, article tags and coin categories link to a topic, a category or a news search, and the sitemap lists every defined id.
 
 #### Coin Page "Not Found" Fix (Jan 25, 2026)
 - **`getCoinDetails()`** - Now uses CoinPaprika as fallback when CoinGecko fails
