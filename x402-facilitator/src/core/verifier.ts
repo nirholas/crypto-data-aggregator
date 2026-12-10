@@ -1,7 +1,4 @@
 import {
-  type Address,
-  type Hex,
-  type PublicClient,
   createPublicClient,
   http,
   verifyTypedData,
