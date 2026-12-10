@@ -20,6 +20,7 @@ import {
   isKvConfigured,
   API_KEY_TIERS,
 } from '@/lib/api-keys';
+import { entityExistence, matchEntityRoute } from '@/lib/entity-existence';
 
 export const config = {
   matcher: [
@@ -27,6 +28,13 @@ export const config = {
     '/api/v1/:path*',
     '/api/v2/:path*',
     '/api/premium/:path*',
+    // Detail pages whose existence is decided here, before streaming starts
+    '/coin/:coinId',
+    '/:locale/coin/:coinId',
+    '/markets/exchanges/:id',
+    '/:locale/markets/exchanges/:id',
+    '/markets/categories/:id',
+    '/:locale/markets/categories/:id',
   ],
 };
 
@@ -293,10 +301,37 @@ async function handleV2Route(request: NextRequest): Promise<NextResponse> {
 }
 
 /**
+ * Path that matches no route, so Next renders its 404 page for it. The page
+ * itself cannot set the status once a loading.tsx boundary has streamed.
+ */
+const NOT_FOUND_PATH = '/__entity-not-found';
+
+/**
+ * Answer a real 404 for a coin or exchange the upstream says does not exist.
+ * Rate limits and outages fall through to the page, never to a 404.
+ */
+async function handleEntityRoute(request: NextRequest): Promise<NextResponse> {
+  const entity = matchEntityRoute(request.nextUrl.pathname);
+  if (!entity) return NextResponse.next();
+
+  if ((await entityExistence(entity.kind, entity.id)) === 'missing') {
+    const url = request.nextUrl.clone();
+    url.pathname = NOT_FOUND_PATH;
+    url.search = '';
+    return NextResponse.rewrite(url, { status: 404 });
+  }
+  return NextResponse.next();
+}
+
+/**
  * Next.js Proxy function (renamed from middleware in Next.js 16)
  */
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+
+  if (!pathname.startsWith('/api/')) {
+    return handleEntityRoute(request);
+  }
 
   // Route to appropriate handler
   if (pathname.startsWith('/api/v1')) {

@@ -17,16 +17,16 @@ import type { Metadata } from 'next';
 import { BarChart3 } from 'lucide-react';
 
 // Components
-import GlobalStatsBar from './markets/components/GlobalStatsBar';
-import TrendingSection from './markets/components/TrendingSection';
-import CategoryTabs from './markets/components/CategoryTabs';
-import SearchAndFilters from './markets/components/SearchAndFilters';
-import CoinsTable from './markets/components/CoinsTable';
+import GlobalStatsBar from '../markets/components/GlobalStatsBar';
+import TrendingSection from '../markets/components/TrendingSection';
+import CategoryTabs from '../markets/components/CategoryTabs';
+import SearchAndFilters from '../markets/components/SearchAndFilters';
+import CoinsTable from '../markets/components/CoinsTable';
 import MarketMoodWidget from '@/components/MarketMoodWidget';
 import { BreakingNewsTicker } from '@/components/BreakingNewsTicker';
 import { SocialBuzzWidget } from '@/components/SocialBuzz';
 import { getHomeAlternates } from '@/components/AlternateLinks';
-import type { SortField, SortOrder } from './markets/components/SortableHeader';
+import type { SortField, SortOrder } from '../markets/components/SortableHeader';
 
 export const metadata: Metadata = {
   title: 'Crypto Data Aggregator - Live Market Data & Analytics',
