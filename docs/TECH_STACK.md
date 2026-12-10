@@ -632,7 +632,7 @@ Uses `@next/bundle-analyzer` to visualize:
 
 | Technology   | Version | Release Date | EOL      |
 | ------------ | ------- | ------------ | -------- |
-| Node.js      | 18+     | Apr 2022     | Apr 2025 |
+| Node.js      | 24 LTS  | May 2025     | Apr 2028 |
 | Next.js      | 16      | 2025         | Active   |
 | React        | 19      | 2024         | Active   |
 | TypeScript   | 5.0+    | Mar 2023     | Active   |

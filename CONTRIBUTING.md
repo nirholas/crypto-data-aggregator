@@ -37,7 +37,7 @@ By participating in this project, you are expected to uphold our Code of Conduct
 
 Before you begin, ensure you have the following installed:
 
-- **Node.js** >= 18.0.0 ([Download](https://nodejs.org/))
+- **Node.js** 22.20+ or 24.5+ ([Download](https://nodejs.org/)). Older lines bundle OpenSSL 3.0 and cannot negotiate post-quantum TLS.
 - **npm** >= 9.0.0 (comes with Node.js)
 - **Git** ([Download](https://git-scm.com/))
 

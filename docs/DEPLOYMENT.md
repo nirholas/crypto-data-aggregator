@@ -271,7 +271,7 @@ Deploy to your own server.
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 22.20+ or 24.5+ (bundles OpenSSL 3.5 for post-quantum X25519MLKEM768 TLS)
 - npm or yarn
 - Process manager (PM2 recommended)
 - Reverse proxy (nginx recommended)
