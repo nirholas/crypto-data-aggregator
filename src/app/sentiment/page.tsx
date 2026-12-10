@@ -268,7 +268,7 @@ export default async function SentimentPage() {
                 Sentiment Analysis Unavailable
               </h3>
               <p className="text-text-muted mb-4">
-                AI features require GROQ_API_KEY to be configured
+                AI sentiment analysis is not available right now. It needs an AI provider that is not set up on this server, or the analysis service did not answer. Try again later.
               </p>
               <Link href="/" className="text-text-primary hover:underline">
                 ← Back to latest news

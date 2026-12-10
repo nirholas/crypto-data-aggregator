@@ -193,7 +193,7 @@ export default async function SentimentPage() {
             <div className="text-center py-16 bg-white dark:bg-slate-800 rounded-xl">
               <div className="text-6xl mb-4">🎯</div>
               <h3 className="text-xl font-semibold text-gray-700 dark:text-slate-300 mb-2">Sentiment Analysis Unavailable</h3>
-              <p className="text-gray-500 dark:text-slate-400 mb-4">AI features require GROQ_API_KEY to be configured</p>
+              <p className="text-gray-500 dark:text-slate-400 mb-4">AI sentiment analysis is not available right now. It needs an AI provider that is not set up on this server, or the analysis service did not answer. Try again later.</p>
               <Link href="/" className="text-blue-600 dark:text-blue-400 hover:underline">
                 ← Back to latest news
               </Link>
