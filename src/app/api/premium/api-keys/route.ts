@@ -18,6 +18,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withX402 } from '@x402/next';
 import { x402Server, getRouteConfig } from '@/lib/x402-server';
 import { get, set, del, scan, isPersistentStorage } from '@/lib/storage';
+import { API_KEY_ALPHABET, randomString } from '@/lib/secure-random';
 
 export const runtime = 'nodejs';
 
@@ -127,13 +128,9 @@ const keyStore = new Map<string, APIKey>();
  * Generate a secure API key
  */
 function generateAPIKey(): string {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
   const prefix = 'cda_'; // crypto-data-aggregator
-  let key = prefix;
-  for (let i = 0; i < 32; i++) {
-    key += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return key;
+  // 32 characters from a 62-symbol alphabet: about 190 bits from the CSPRNG.
+  return prefix + randomString(32, API_KEY_ALPHABET);
 }
 
 /**

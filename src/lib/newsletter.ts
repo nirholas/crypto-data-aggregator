@@ -10,6 +10,7 @@
  */
 
 import * as storage from './storage';
+import { randomHex } from './secure-random';
 
 // Storage namespace
 const NAMESPACE = 'newsletter';
@@ -81,7 +82,7 @@ async function deleteSubscriber(subscriber: Subscriber): Promise<void> {
 
 // Generate tokens
 function generateToken(): string {
-  return Math.random().toString(36).substring(2) + Date.now().toString(36);
+  return randomHex(32);
 }
 
 function generateId(): string {

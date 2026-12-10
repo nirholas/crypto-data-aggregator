@@ -76,9 +76,21 @@ export interface MagicLinkToken {
 // CONFIGURATION
 // =============================================================================
 
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.AUTH_SECRET || process.env.JWT_SECRET || 'your-secret-key-min-32-chars-long!'
-);
+// Development-only signing key. Production refuses it: anyone who reads this
+// file could otherwise mint a valid session token for any user.
+const DEV_JWT_SECRET = 'your-secret-key-min-32-chars-long!';
+
+function jwtSecret(): Uint8Array {
+  const value = process.env.AUTH_SECRET || process.env.JWT_SECRET;
+  if (value) return new TextEncoder().encode(value);
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'AUTH_SECRET is not set. Refusing to sign or verify session tokens with the public development key. ' +
+        'Set AUTH_SECRET to at least 32 random bytes (openssl rand -hex 32).'
+    );
+  }
+  return new TextEncoder().encode(DEV_JWT_SECRET);
+}
 const SESSION_DURATION = 30 * 24 * 60 * 60 * 1000; // 30 days
 const MAGIC_LINK_DURATION = 15 * 60 * 1000; // 15 minutes
 
@@ -169,13 +181,13 @@ export async function createSessionToken(session: Session): Promise<string> {
   })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime(session.expiresAt)
-    .sign(JWT_SECRET);
+    .setExpirationTime(new Date(session.expiresAt))
+    .sign(jwtSecret());
 }
 
 export async function verifySessionToken(token: string): Promise<{ sessionId: string; userId: string } | null> {
   try {
-    const { payload } = await jwtVerify(token, JWT_SECRET);
+    const { payload } = await jwtVerify(token, jwtSecret());
     return {
       sessionId: payload.sessionId as string,
       userId: payload.userId as string,
