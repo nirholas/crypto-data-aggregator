@@ -20,11 +20,11 @@
     "cli",
     "tui"
   ],
-  "author": "Free Crypto News",
+  "author": "nirholas",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nirholas/free-crypto-news"
+    "url": "https://github.com/nirholas/crypto-data-aggregator"
   },
   "homepage": "https://crypto-data-aggregator.modelcontextprotocol.name",
   "dependencies": {

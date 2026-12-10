@@ -1,7 +1,7 @@
 {
   "name": "@nirholas/react-crypto-news",
   "version": "1.0.0",
-  "description": "React components for Free Crypto News API - 100% free, no API keys!",
+  "description": "React components for the Crypto Data Aggregator news API, no API key required",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
@@ -47,7 +47,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nirholas/free-crypto-news.git",
+    "url": "https://github.com/nirholas/crypto-data-aggregator.git",
     "directory": "sdk/react"
   },
   "homepage": "https://crypto-data-aggregator.modelcontextprotocol.name"

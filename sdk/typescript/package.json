@@ -1,7 +1,7 @@
 {
   "name": "@nirholas/crypto-news",
   "version": "1.0.0",
-  "description": "TypeScript SDK for Free Crypto News API - 100% FREE, no API keys required",
+  "description": "TypeScript SDK for the Crypto Data Aggregator news API, no API key required",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
@@ -40,12 +40,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nirholas/free-crypto-news.git"
+    "url": "git+https://github.com/nirholas/crypto-data-aggregator.git"
   },
   "bugs": {
-    "url": "https://github.com/nirholas/free-crypto-news/issues"
+    "url": "https://github.com/nirholas/crypto-data-aggregator/issues"
   },
-  "homepage": "https://github.com/nirholas/free-crypto-news#readme",
+  "homepage": "https://github.com/nirholas/crypto-data-aggregator#readme",
   "devDependencies": {
     "@types/node": "^25.0.10",
     "tsup": "^8.0.0",

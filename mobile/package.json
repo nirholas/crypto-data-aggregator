@@ -1,7 +1,7 @@
 {
   "name": "crypto-news-mobile",
   "version": "1.0.0",
-  "description": "React Native mobile app for Free Crypto News API",
+  "description": "React Native mobile app for the Crypto Data Aggregator API",
   "main": "index.js",
   "scripts": {
     "start": "expo start",

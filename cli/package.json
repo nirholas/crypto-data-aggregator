@@ -1,7 +1,7 @@
 {
   "name": "crypto-news-cli",
   "version": "1.0.0",
-  "description": "Command-line interface for Free Crypto News API",
+  "description": "Command-line interface for the Crypto Data Aggregator news API",
   "main": "index.js",
   "bin": {
     "crypto-news": "./index.js"
@@ -15,14 +15,14 @@
     "cli",
     "terminal"
   ],
-  "author": "Free Crypto News",
+  "author": "nirholas",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nirholas/free-crypto-news.git",
+    "url": "https://github.com/nirholas/crypto-data-aggregator.git",
     "directory": "cli"
   },
-  "homepage": "https://github.com/nirholas/free-crypto-news#readme",
+  "homepage": "https://github.com/nirholas/crypto-data-aggregator#readme",
   "engines": {
     "node": ">=14.0.0"
   }
