@@ -2,7 +2,9 @@
  * x402 Payment Middleware for Next.js
  *
  * Proper implementation using x402 protocol for premium API monetization.
- * Supports both pay-per-request and time-based access passes.
+ * Supports both pay-per-request and time-based access passes (bought through
+ * /api/premium/pass/{duration} and presented as a bearer token, see
+ * lib/premium-pass).
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -16,6 +18,7 @@ import {
   SUPPORTED_NETWORKS,
 } from './x402-config';
 import { verifyAndSettlePayment } from './x402-settlement';
+import { checkPremiumPass } from './premium-pass';
 
 // Environment configuration. With no payee configured, paid endpoints refuse
 // requests rather than advertise or accept payment to a placeholder address.
@@ -26,9 +29,6 @@ const NETWORK = IS_TESTNET ? 'baseSepolia' : 'base';
 // Settlement is bound to the network and token this server advertises in its 402.
 const SETTLEMENT_NETWORK = SUPPORTED_NETWORKS[NETWORK];
 const SETTLEMENT_ASSET = IS_TESTNET ? USDC_BASE_SEPOLIA : USDC_BASE;
-
-// In-memory access pass storage (use Redis/DB in production)
-const accessPasses = new Map<string, { expiresAt: number; tier: string }>();
 
 // Rate limiting per wallet
 const rateLimits = new Map<string, { count: number; resetAt: number }>();
@@ -66,37 +66,6 @@ async function verifyPaymentWithFacilitator(
     amountPaid: result.amountPaid,
     transactionHash: result.transactionHash,
   };
-}
-
-/**
- * Check if wallet has active access pass
- */
-function checkAccessPass(walletAddress: string): {
-  valid: boolean;
-  tier?: string;
-  expiresAt?: number;
-} {
-  const pass = accessPasses.get(walletAddress.toLowerCase());
-  if (!pass) {
-    return { valid: false };
-  }
-
-  if (Date.now() > pass.expiresAt) {
-    accessPasses.delete(walletAddress.toLowerCase());
-    return { valid: false };
-  }
-
-  return { valid: true, tier: pass.tier, expiresAt: pass.expiresAt };
-}
-
-/**
- * Grant access pass after payment
- */
-function grantAccessPass(walletAddress: string, durationSeconds: number, tier: string): void {
-  accessPasses.set(walletAddress.toLowerCase(), {
-    expiresAt: Date.now() + durationSeconds * 1000,
-    tier,
-  });
 }
 
 /**
@@ -184,45 +153,16 @@ export async function x402PremiumMiddleware(
     );
   }
 
+  // A valid access pass serves the request without a per-request payment.
+  const passCheck = await checkPremiumPass(request);
+  if (passCheck.kind === 'denied') return passCheck.response;
+  if (passCheck.kind === 'granted') return null;
+
   // Check for payment header
   const paymentHeader =
     request.headers.get('X-Payment') ||
     request.headers.get('Payment') ||
     request.headers.get('X-402-Payment');
-
-  // Check for wallet address (from previous payment or signature)
-  const walletHeader = request.headers.get('X-Wallet-Address');
-
-  // If wallet provided, check for active access pass
-  if (walletHeader) {
-    const passCheck = checkAccessPass(walletHeader);
-    if (passCheck.valid) {
-      // Has valid pass - check rate limits
-      const rateLimit = checkRateLimit(walletHeader, config.rateLimit * 10); // Higher limits for pass holders
-
-      if (!rateLimit.allowed) {
-        return NextResponse.json(
-          {
-            error: 'Rate limit exceeded',
-            message: 'You have exceeded the rate limit for this endpoint',
-            resetAt: new Date(rateLimit.resetAt).toISOString(),
-          },
-          {
-            status: 429,
-            headers: {
-              'X-RateLimit-Limit': (config.rateLimit * 10).toString(),
-              'X-RateLimit-Remaining': rateLimit.remaining.toString(),
-              'X-RateLimit-Reset': rateLimit.resetAt.toString(),
-              'Retry-After': Math.ceil((rateLimit.resetAt - Date.now()) / 1000).toString(),
-            },
-          }
-        );
-      }
-
-      // Pass is valid, allow request
-      return null;
-    }
-  }
 
   // No valid pass - need payment
   if (!paymentHeader) {
@@ -244,12 +184,6 @@ export async function x402PremiumMiddleware(
       },
       { status: 402 }
     );
-  }
-
-  // Payment verified! Check if this is a pass purchase
-  if (endpoint.includes('/pass/')) {
-    const duration = (config as { duration?: number }).duration || 3600;
-    grantAccessPass(verification.walletAddress!, duration, endpoint);
   }
 
   // Check rate limits for this wallet

@@ -1879,41 +1879,43 @@ curl "https://api.example.com/api/premium/screener/advanced?maxAthDistance=-70&m
 
 ### Access Passes
 
-For power users, purchase unlimited access for a fixed price.
+For power users, buy unlimited premium access for a fixed period with one x402 payment.
 
-#### 1 Hour Pass
+| Pass | Endpoint | Price | Rate limit |
+| ---- | -------- | ----- | ---------- |
+| 1 hour | `POST /api/premium/pass/hour` | $0.25 | 60 requests/min |
+| 24 hours | `POST /api/premium/pass/day` | $2.00 | 120 requests/min |
+| 7 days | `POST /api/premium/pass/week` | $10.00 | 300 requests/min |
 
-```
-GET /api/premium/pass/hour
-```
+`GET` on the same path returns the price and payment details. `POST` without a payment
+returns `402` with the requirements; `POST` with an `X-Payment` header settles the payment
+and returns `201`:
 
-**Price:** $0.25
-
-Returns a token valid for 1 hour of unlimited premium API access.
-
----
-
-#### 24 Hour Pass
-
-```
-GET /api/premium/pass/day
-```
-
-**Price:** $2.00
-
-Returns a token valid for 24 hours of unlimited premium API access.
-
----
-
-#### 7 Day Pass
-
-```
-GET /api/premium/pass/week
+```json
+{
+  "success": true,
+  "pass": {
+    "id": "pass_3f0c2a9e-6b1d-4c8e-9a51-2d7f0e4b8c11",
+    "token": "cdapass_...",
+    "walletAddress": "0x...",
+    "duration": "hour",
+    "expiresAt": "2026-12-11T01:00:00.000Z"
+  }
+}
 ```
 
-**Price:** $10.00
+- The pass belongs to the wallet that settled the payment.
+- The `token` is the credential. It is shown once (only its SHA-256 hash is stored), so keep it secret.
+- Send it on any `/api/premium/*` route as `Authorization: Bearer cdapass_...` or `X-Pass-Token: cdapass_...`.
+  The request is served without a per-request payment and counted against the pass rate limit.
+- An unknown or expired token gets `401` (unless the request also carries an x402 payment); over the limit gets `429`.
+- A wallet address header never unlocks anything. `GET /api/premium/pass/status?wallet=0x...` only reports a
+  wallet's pass status.
+- Passes are stored in Upstash Redis (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`). Without it, passes
+  would live in one process's memory, so production answers `503 PASS_STORAGE_NOT_CONFIGURED` instead of selling one.
 
-Returns a token valid for 7 days of unlimited premium API access.
+`GET/POST /api/premium/api-keys` list and create API keys for the calling wallet only (the pass owner, or the
+signer of the request's x402 payment), up to 10 per wallet.
 
 ---
 

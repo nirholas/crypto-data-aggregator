@@ -80,15 +80,6 @@ export {
   type RateLimitResult,
 } from './rate-limit';
 
-// Middleware
-export {
-  getPaymentMiddleware,
-  hybridAuthMiddleware,
-  create402Response,
-  middlewareConfig,
-  PROTECTED_ROUTES,
-} from './middleware';
-
 // Payments & Receipts
 export {
   createReceipt,
@@ -117,6 +108,12 @@ export {
   recordPassRequest,
   getPassPaymentRequirements,
   validatePassPayment,
+  getPassByToken,
+  consumePassRateLimit,
+  passStorageIsPersistent,
+  publicPassView,
+  PASS_TOKEN_PREFIX,
+  type IssuedPass,
   type PassDuration,
   type AccessPass,
   type PassConfig,

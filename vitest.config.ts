@@ -24,6 +24,13 @@ export default defineConfig({
       ],
     },
     testTimeout: 10000,
+    server: {
+      deps: {
+        // @x402/next imports 'next/server' without an extension, which Node's
+        // ESM resolver refuses; inlining lets Vite resolve it for route tests.
+        inline: ['@x402/next'],
+      },
+    },
   },
   resolve: {
     alias: {

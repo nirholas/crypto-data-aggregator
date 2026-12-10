@@ -13,6 +13,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withX402 } from '@x402/next';
 import { x402Server, getRouteConfig } from '@/lib/x402-server';
+import { withPremiumPass } from '@/lib/premium-pass';
 import { coingeckoGet } from '@/lib/market-data';
 import { isUpstreamUnavailable, marketUnavailableResponse } from '@/lib/market-route-errors';
 
@@ -220,7 +221,13 @@ async function handler(
  * - holdings: Array of { coinId, symbol, name, quantity, avgBuyPrice }
  * - transactions: Array of transaction history (optional)
  */
-export const POST = withX402(handler, getRouteConfig('/api/premium/export/portfolio'), x402Server);
+export const POST = withPremiumPass(
+  handler,
+  withX402(handler, getRouteConfig('/api/premium/export/portfolio'), x402Server)
+);
 
 // GET is deprecated - use POST with body data
-export const GET = withX402(handler, getRouteConfig('/api/premium/export/portfolio'), x402Server);
+export const GET = withPremiumPass(
+  handler,
+  withX402(handler, getRouteConfig('/api/premium/export/portfolio'), x402Server)
+);

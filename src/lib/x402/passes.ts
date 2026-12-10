@@ -10,18 +10,31 @@
  * - day: 24 hour unlimited access ($2.00)
  * - week: 7 day unlimited access ($10.00)
  * 
- * Uses unified storage layer (Upstash Redis / memory fallback)
+ * A pass is owned by the wallet that settled the x402 payment for it. Access
+ * is proven with a bearer token issued once, at purchase, to the party that
+ * presented that settled payment. Only a SHA-256 hash of the token is stored,
+ * and the pass id (which status endpoints show) is not a credential.
+ *
+ * Uses unified storage layer (Upstash Redis when UPSTASH_REDIS_REST_URL and
+ * UPSTASH_REDIS_REST_TOKEN are set). Without it, passes live in one process's
+ * memory, so production refuses to sell them (see passStorageIsPersistent).
  */
 
 import { CURRENT_NETWORK, PAYMENT_ADDRESS, USDC_ADDRESS } from './config';
 import { createReceipt } from './payments';
 import * as storage from '../storage';
+import { API_KEY_ALPHABET, randomString } from '../secure-random';
 
 // Storage namespace for pass data
 const NAMESPACE = 'x402:passes';
 const PASSES_KEY = 'passes'; // Hash of pass ID -> pass data
 const WALLET_INDEX_PREFIX = 'wallet:'; // wallet:address -> list of pass IDs
 const ACTIVE_PASSES_KEY = 'active'; // Set of active pass IDs
+const TOKEN_INDEX_KEY = 'tokens'; // Hash of SHA-256(token) -> pass ID
+const RATE_PREFIX = 'rate:'; // rate:<passId>:<minute> -> request count
+
+/** Prefix of pass access tokens, so they are recognisable in an Authorization header. */
+export const PASS_TOKEN_PREFIX = 'cdapass_';
 
 // =============================================================================
 // TYPES
@@ -30,8 +43,10 @@ const ACTIVE_PASSES_KEY = 'active'; // Set of active pass IDs
 export type PassDuration = 'hour' | 'day' | 'week';
 
 export interface AccessPass {
-  /** Unique pass ID */
+  /** Unique pass ID (public, not a credential) */
   id: string;
+  /** SHA-256 hex of the access token; the token itself is never stored */
+  tokenHash: string;
   /** Wallet address that owns this pass */
   walletAddress: string;
   /** Pass type/duration */
@@ -162,6 +177,9 @@ async function savePassToStorage(pass: AccessPass): Promise<void> {
   const walletKey = `${NAMESPACE}:${WALLET_INDEX_PREFIX}${pass.walletAddress}`;
   await storage.rpush(walletKey, pass.id);
   
+  // Index the token hash so a presented token resolves to its pass
+  await storage.hset(`${NAMESPACE}:${TOKEN_INDEX_KEY}`, pass.tokenHash, pass.id);
+
   // Add to active passes set if active
   if (pass.status === 'active') {
     await storage.sadd(`${NAMESPACE}:${ACTIVE_PASSES_KEY}`, pass.id);
@@ -193,28 +211,59 @@ async function getWalletPassIds(walletAddress: string): Promise<string[]> {
 // =============================================================================
 
 /**
- * Generate a unique pass ID
+ * Generate a unique pass ID from the platform CSPRNG
  */
 function generatePassId(): string {
-  const timestamp = Date.now().toString(36);
-  const random = Math.random().toString(36).substring(2, 8);
-  return `pass_${timestamp}_${random}`;
+  return `pass_${crypto.randomUUID()}`;
 }
 
 /**
- * Create a new access pass
+ * Generate a pass access token: 43 characters from a 62-symbol alphabet
+ * (about 256 bits) drawn from the platform CSPRNG.
+ */
+function generatePassToken(): string {
+  return PASS_TOKEN_PREFIX + randomString(43, API_KEY_ALPHABET);
+}
+
+/**
+ * SHA-256 hex of a pass token (Web Crypto, so it runs in Node and Edge)
+ */
+export async function hashPassToken(token: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Whether passes survive a restart and are shared between instances. Without
+ * persistent storage a pass would vanish on the next cold start or be unknown
+ * to every other instance, so production must not sell one.
+ */
+export function passStorageIsPersistent(): boolean {
+  return storage.isPersistentStorage();
+}
+
+export interface IssuedPass {
+  pass: AccessPass;
+  /** Bearer token for the pass. Returned once; only its hash is stored. */
+  token: string;
+}
+
+/**
+ * Create a new access pass for the wallet that settled the payment
  */
 export async function createPass(
   walletAddress: string,
   duration: PassDuration,
   transactionHash?: string
-): Promise<AccessPass> {
+): Promise<IssuedPass> {
   const config = PASS_CONFIG[duration];
   const now = new Date();
   const expiresAt = new Date(now.getTime() + config.durationSeconds * 1000);
+  const token = generatePassToken();
 
   const pass: AccessPass = {
     id: generatePassId(),
+    tokenHash: await hashPassToken(token),
     walletAddress: walletAddress.toLowerCase(),
     duration,
     startsAt: now.toISOString(),
@@ -239,7 +288,69 @@ export async function createPass(
     transactionHash,
   }).catch(err => console.error('[Passes] Failed to create receipt:', err));
 
+  return { pass, token };
+}
+
+/**
+ * Resolve a presented access token to its pass. Returns the pass only while
+ * it is active and unexpired; anything else (unknown token, expired or
+ * cancelled pass) returns null.
+ */
+export async function getPassByToken(token: string): Promise<AccessPass | null> {
+  if (!token.startsWith(PASS_TOKEN_PREFIX)) return null;
+  const passId = await storage.hget<string>(
+    `${NAMESPACE}:${TOKEN_INDEX_KEY}`,
+    await hashPassToken(token)
+  );
+  if (!passId) return null;
+
+  const pass = await getPassFromStorage(passId);
+  if (!pass || pass.status !== 'active') return null;
+
+  if (new Date(pass.expiresAt) <= new Date()) {
+    pass.status = 'expired';
+    await updatePassInStorage(pass);
+    return null;
+  }
   return pass;
+}
+
+export interface PassRateLimitResult {
+  allowed: boolean;
+  limit: number;
+  remaining: number;
+  /** Epoch milliseconds when the current window ends */
+  resetAt: number;
+}
+
+/**
+ * Count a request against the pass's per-minute rate limit. The counter lives
+ * in the shared store, so the limit holds across instances.
+ */
+export async function consumePassRateLimit(pass: AccessPass): Promise<PassRateLimitResult> {
+  const limit = getPassRateLimit(pass);
+  const windowMs = 60_000;
+  const window = Math.floor(Date.now() / windowMs);
+  const resetAt = (window + 1) * windowMs;
+  const key = `${NAMESPACE}:${RATE_PREFIX}${pass.id}:${window}`;
+
+  const count = await storage.incr(key);
+  if (count === 1) await storage.expire(key, 120);
+
+  return {
+    allowed: count <= limit,
+    limit,
+    remaining: Math.max(0, limit - count),
+    resetAt,
+  };
+}
+
+/**
+ * A pass without its token hash, for responses
+ */
+export function publicPassView(pass: AccessPass): Omit<AccessPass, 'tokenHash'> {
+  const { tokenHash: _tokenHash, ...view } = pass;
+  return view;
 }
 
 /**

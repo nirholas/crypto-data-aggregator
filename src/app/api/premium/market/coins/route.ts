@@ -16,6 +16,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withX402 } from '@x402/next';
 import { x402Server, getRouteConfig } from '@/lib/x402-server';
+import { withPremiumPass } from '@/lib/premium-pass';
 import { getTopCoins, getCoinDetails, TokenPrice } from '@/lib/market-data';
 
 export const runtime = 'nodejs'; // Required for x402
@@ -140,4 +141,7 @@ async function handler(
  * GET /api/premium/market/coins?limit=500
  * GET /api/premium/market/coins?limit=50&details=true
  */
-export const GET = withX402(handler, getRouteConfig('/api/premium/market/coins'), x402Server);
+export const GET = withPremiumPass(
+  handler,
+  withX402(handler, getRouteConfig('/api/premium/market/coins'), x402Server)
+);

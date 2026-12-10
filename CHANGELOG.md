@@ -214,6 +214,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+#### Premium access passes (Dec 10, 2026)
+- **Passes work** - a pass bought with `POST /api/premium/pass/{hour|day|week}` now unlocks every `/api/premium/*` route. Before, only an unused middleware file read passes, so buyers paid for nothing.
+- **Token, not a header** - the purchase returns a bearer token (`Authorization: Bearer cdapass_...` or `X-Pass-Token`), issued to whoever presented the settled payment, and the pass belongs to the settled payer. An `X-Wallet-Address` header no longer unlocks anything.
+- **CSPRNG ids** - pass ids, pass tokens, receipt ids and API key ids come from the platform CSPRNG instead of `Date.now` plus `Math.random`. Only a SHA-256 hash of each token is stored.
+- **Persistent storage** - passes and their per-minute rate limits live in Upstash Redis. Production refuses to sell a pass (503) when that storage is not configured.
+- **API keys are private** - `GET /api/premium/api-keys` lists only the calling wallet's keys, and the 10-key limit is per wallet instead of global.
+
 #### Upstream failures, soft 404s and region blocks (Dec 10, 2026)
 - **Real 404s** - `/coin/<unknown>`, unknown exchange, category, source and article ids (with and without a locale prefix) answer HTTP 404 instead of a 200 "not found" page. A rate-limited or failing upstream never turns a real coin into a 404.
 - **No empty 200 on a rate limit** - the remaining `/api/market/*` routes, `/api/v2/*` (with `Retry-After`), `/api/v1/defi`, `/api/v1/export` and `/api/premium/defi/protocols` serve the last good value or answer 503 with `Retry-After` and `no-store`. Pages throw into an error state with a Try again button, and the empty result is not cached.

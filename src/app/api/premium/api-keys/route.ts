@@ -5,7 +5,8 @@
  *
  * Manage API keys for programmatic access:
  * - Generate new API keys
- * - List existing keys
+ * - List the caller's own keys (the wallet proven by its access pass or by the
+ *   x402 payment for this request); nobody sees another wallet's keys
  * - Set rate limits and permissions
  * - Revoke keys
  *
@@ -19,11 +20,14 @@ import { withX402 } from '@x402/next';
 import { x402Server, getRouteConfig } from '@/lib/x402-server';
 import { get, set, del, scan, isPersistentStorage } from '@/lib/storage';
 import { API_KEY_ALPHABET, randomString } from '@/lib/secure-random';
+import { getVerifiedCaller, withPremiumPass } from '@/lib/premium-pass';
 
 export const runtime = 'nodejs';
 
 interface APIKey {
   id: string;
+  /** Lowercase wallet that created the key; keys are listed only to it */
+  owner: string;
   key: string;
   name: string;
   permissions: string[];
@@ -134,10 +138,19 @@ function generateAPIKey(): string {
 }
 
 /**
- * Generate a unique ID
+ * Generate a unique ID from the platform CSPRNG
  */
 function generateId(): string {
-  return `key_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+  return `key_${crypto.randomUUID()}`;
+}
+
+const MAX_KEYS_PER_WALLET = 10;
+
+/**
+ * Keys created by one wallet
+ */
+async function getKeysOwnedBy(owner: string): Promise<APIKey[]> {
+  return (await getAllKeys()).filter((k) => k.owner === owner);
 }
 
 /**
@@ -161,10 +174,10 @@ const AVAILABLE_PERMISSIONS = [
 /**
  * Handler for GET requests - list keys
  */
-async function handleGet(): Promise<NextResponse<APIKeysResponse>> {
-  // Get all keys from storage (mask the actual key value)
-  const allKeys = await getAllKeys();
-  const keys = allKeys.map((k) => ({
+async function handleGet(owner: string): Promise<NextResponse<APIKeysResponse>> {
+  // Only the caller's keys, with the key value masked
+  const ownKeys = await getKeysOwnedBy(owner);
+  const keys = ownKeys.map((k) => ({
     ...k,
     key: k.key.substring(0, 8) + '...' + k.key.substring(k.key.length - 4),
   }));
@@ -175,7 +188,7 @@ async function handleGet(): Promise<NextResponse<APIKeysResponse>> {
   return NextResponse.json({
     keys,
     limits: {
-      maxKeys: 10,
+      maxKeys: MAX_KEYS_PER_WALLET,
       currentKeys: keys.length,
       defaultRateLimit: 1000,
       maxRateLimit: 10000,
@@ -195,7 +208,8 @@ async function handleGet(): Promise<NextResponse<APIKeysResponse>> {
  * Handler for POST requests - create key
  */
 async function handlePost(
-  request: NextRequest
+  request: NextRequest,
+  owner: string
 ): Promise<NextResponse<{ key: APIKey; premium: true } | { error: string; message: string }>> {
   let body: CreateKeyRequest;
   try {
@@ -228,11 +242,14 @@ async function handlePost(
     );
   }
 
-  // Check key limit
-  const existingKeys = await getAllKeys();
-  if (existingKeys.length >= 10) {
+  // Check this wallet's key limit
+  const existingKeys = await getKeysOwnedBy(owner);
+  if (existingKeys.length >= MAX_KEYS_PER_WALLET) {
     return NextResponse.json(
-      { error: 'Key limit reached', message: 'Maximum 10 API keys allowed' },
+      {
+        error: 'Key limit reached',
+        message: `Maximum ${MAX_KEYS_PER_WALLET} API keys per wallet`,
+      },
       { status: 400 }
     );
   }
@@ -247,6 +264,7 @@ async function handlePost(
 
   const newKey: APIKey = {
     id: generateId(),
+    owner,
     key: generateAPIKey(),
     name,
     permissions,
@@ -278,10 +296,22 @@ async function handlePost(
  * Combined handler
  */
 async function handler(request: NextRequest): Promise<NextResponse> {
+  // Reached only through an honoured pass or an SDK-verified x402 payment
+  const owner = getVerifiedCaller(request);
+  if (!owner) {
+    return NextResponse.json(
+      {
+        error: 'Unknown caller',
+        message: 'Pay with an x402 PAYMENT-SIGNATURE or present an access pass to manage your API keys',
+      },
+      { status: 401 }
+    );
+  }
+
   if (request.method === 'GET') {
-    return handleGet();
+    return handleGet(owner);
   } else if (request.method === 'POST') {
-    return handlePost(request);
+    return handlePost(request, owner);
   }
 
   return NextResponse.json(
@@ -293,12 +323,15 @@ async function handler(request: NextRequest): Promise<NextResponse> {
 /**
  * GET /api/premium/api-keys
  *
- * List all API keys (masked)
+ * List the caller's API keys (masked)
  *
  * @example
  * GET /api/premium/api-keys
  */
-export const GET = withX402(handler, getRouteConfig('/api/premium/api-keys'), x402Server);
+export const GET = withPremiumPass(
+  handler,
+  withX402(handler, getRouteConfig('/api/premium/api-keys'), x402Server)
+);
 
 /**
  * POST /api/premium/api-keys
@@ -316,4 +349,7 @@ export const GET = withX402(handler, getRouteConfig('/api/premium/api-keys'), x4
  * POST /api/premium/api-keys
  * Body: { "name": "Production Key", "permissions": [...] }
  */
-export const POST = withX402(handler, getRouteConfig('/api/premium/api-keys'), x402Server);
+export const POST = withPremiumPass(
+  handler,
+  withX402(handler, getRouteConfig('/api/premium/api-keys'), x402Server)
+);

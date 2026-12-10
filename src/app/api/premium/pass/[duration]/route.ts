@@ -4,7 +4,10 @@
  * POST /api/premium/pass/[duration]
  *
  * Purchase a time-based access pass for unlimited API access.
- * Requires x402 payment for the pass price.
+ * Requires x402 payment for the pass price. The pass belongs to the wallet that
+ * settled the payment, and the response carries its bearer token (shown once):
+ * send it as `Authorization: Bearer cdapass_...` or `X-Pass-Token` on any
+ * /api/premium route.
  *
  * @param duration - 'hour' | 'day' | 'week'
  */
@@ -16,6 +19,8 @@ import {
   getActivePass,
   getPassPaymentRequirements,
   getPassStatus,
+  passStorageIsPersistent,
+  publicPassView,
   type PassDuration,
 } from '@/lib/x402/passes';
 import { PAYMENT_ADDRESS, CURRENT_NETWORK, USDC_ADDRESS, FACILITATOR_URL } from '@/lib/x402/config';
@@ -65,7 +70,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const pass = await getActivePass(walletAddress);
     if (pass) {
       activePass = {
-        ...pass,
+        ...publicPassView(pass),
         status: getPassStatus(pass),
       };
     }
@@ -111,6 +116,20 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
   const passDuration = duration as PassDuration;
   const config = PASS_CONFIG[passDuration];
+
+  // A pass held only in one instance's memory would be unknown to every other
+  // instance and gone after the next cold start: never take money for that.
+  if (process.env.NODE_ENV === 'production' && !passStorageIsPersistent()) {
+    return NextResponse.json(
+      {
+        error: 'Passes Unavailable',
+        code: 'PASS_STORAGE_NOT_CONFIGURED',
+        message:
+          'Access passes are not on sale until the operator configures persistent storage (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN). Pay per request with x402 instead.',
+      },
+      { status: 503 }
+    );
+  }
 
   // Check for x402 payment header
   const paymentHeader = request.headers.get('X-Payment') || request.headers.get('Payment');
@@ -160,7 +179,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     );
   }
 
-  // Extract wallet address
+  // Signer named in the authorization. Used only to spot an existing pass before
+  // charging again; the pass itself is bound to the payer the facilitator settles.
   const walletAddress = payment.payload?.authorization?.from;
   if (!walletAddress) {
     return NextResponse.json(
@@ -205,9 +225,16 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     );
   }
 
-  // Create the pass
+  if (!settlement.payer) {
+    return NextResponse.json(
+      { error: 'Payment Invalid', message: 'Settlement did not identify the payer' },
+      { status: 402 }
+    );
+  }
+
+  // Create the pass for the wallet that actually paid
   const transactionHash = settlement.transactionHash;
-  const pass = await createPass(walletAddress, passDuration, transactionHash);
+  const { pass, token } = await createPass(settlement.payer, passDuration, transactionHash);
   const status = getPassStatus(pass);
 
   return NextResponse.json(
@@ -216,6 +243,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       message: `${config.name} activated successfully!`,
       pass: {
         id: pass.id,
+        token,
+        walletAddress: pass.walletAddress,
         duration: pass.duration,
         startsAt: pass.startsAt,
         expiresAt: pass.expiresAt,
@@ -226,11 +255,14 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       usage: {
         requestsMade: 0,
         rateLimit: `${config.rateLimit}/min`,
+        howToUse:
+          'Send the token on any /api/premium route as "Authorization: Bearer <token>" or "X-Pass-Token: <token>". It is shown only once; store it securely.',
       },
     },
     {
       status: 201,
       headers: {
+        'Cache-Control': 'private, no-store',
         'X-Pass-Id': pass.id,
         'X-Pass-Expires': pass.expiresAt,
       },
@@ -248,7 +280,7 @@ export async function OPTIONS() {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers':
-        'Content-Type, X-Payment, Payment, X-Wallet-Address, Authorization',
+        'Content-Type, X-Payment, Payment, X-Wallet-Address, X-Pass-Token, Authorization',
       'Access-Control-Expose-Headers': 'X-PAYMENT-REQUIRED, X-Pass-Id, X-Pass-Expires',
       'Access-Control-Max-Age': '86400',
     },
