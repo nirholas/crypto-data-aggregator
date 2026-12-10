@@ -1,170 +1,167 @@
-# 📊 Crypto Data Aggregator 
-  
-<p align="center">
-  <a href="https://github.com/nirholas/crypto-data-aggregator/stargazers"><img src="https://img.shields.io/github/stars/nirholas/crypto-data-aggregator?style=for-the-badge&logo=github&color=yellow" alt="GitHub Stars"></a>
-  <a href="https://github.com/nirholas/crypto-data-aggregator/network/members"><img src="https://img.shields.io/github/forks/nirholas/crypto-data-aggregator?style=for-the-badge&logo=github&color=orange" alt="GitHub Forks"></a>
-  <a href="https://github.com/nirholas/crypto-data-aggregator/blob/main/LICENSE"><img src="https://img.shields.io/github/license/nirholas/crypto-data-aggregator?style=for-the-badge&color=blue" alt="License"></a>
-  <a href="https://github.com/nirholas/crypto-data-aggregator/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/nirholas/crypto-data-aggregator/ci.yml?style=for-the-badge&logo=github-actions&label=CI" alt="CI Status"></a>
-</p>
+# Crypto Data Aggregator
 
 <p align="center">
-  <a href="https://github.com/nirholas/crypto-data-aggregator/issues"><img src="https://img.shields.io/github/issues/nirholas/crypto-data-aggregator?style=flat-square&color=red" alt="Issues"></a>
-  <a href="https://github.com/nirholas/crypto-data-aggregator/pulls"><img src="https://img.shields.io/github/issues-pr/nirholas/crypto-data-aggregator?style=flat-square&color=brightgreen" alt="PRs"></a>
-  <img src="https://img.shields.io/github/last-commit/nirholas/crypto-data-aggregator?style=flat-square" alt="Last Commit">
-  <img src="https://img.shields.io/github/repo-size/nirholas/crypto-data-aggregator?style=flat-square" alt="Repo Size">
-</p>
-
-<p align="center">
+  <a href="https://github.com/nirholas/crypto-data-aggregator/stargazers"><img src="https://img.shields.io/github/stars/nirholas/crypto-data-aggregator?style=flat-square&logo=github&color=yellow" alt="GitHub Stars"></a>
+  <a href="https://github.com/nirholas/crypto-data-aggregator/blob/main/LICENSE"><img src="https://img.shields.io/github/license/nirholas/crypto-data-aggregator?style=flat-square&color=blue" alt="License"></a>
   <img src="https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js" alt="Next.js 16">
-  <img src="https://img.shields.io/badge/TypeScript-5.0-blue?style=flat-square&logo=typescript" alt="TypeScript 5.0">
-  <img src="https://img.shields.io/badge/Tailwind-4.0-38B2AC?style=flat-square&logo=tailwind-css" alt="Tailwind CSS 4">
   <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react" alt="React 19">
-  <img src="https://img.shields.io/badge/x402-Enabled-00D4AA?style=flat-square&logo=ethereum" alt="x402 Enabled">
-  <img src="https://img.shields.io/badge/MCP-Server-8B5CF6?style=flat-square&logo=anthropic" alt="MCP Server">
-  <img src="https://img.shields.io/badge/AI_Agents-Ready-8B5CF6?style=flat-square&logo=openai" alt="AI Agents Ready">
+  <img src="https://img.shields.io/badge/TypeScript-5-blue?style=flat-square&logo=typescript" alt="TypeScript 5">
+  <img src="https://img.shields.io/badge/MCP-server-8B5CF6?style=flat-square" alt="MCP server">
 </p>
 
-<p align="center">
-  <b>🆓 100% Free • 🔑 No API Keys Required • ⚡ Real-Time Data • 📱 PWA Ready • 🤖 AI Agent & MCP Ready</b>
-</p>
+**Crypto Data Aggregator is a Next.js web app and REST API that serves real-time cryptocurrency prices, DeFi analytics, crypto news, market sentiment, portfolio tracking and price alerts, with MCP servers so AI agents can query the same data.** Market data comes from public sources such as CoinGecko and DeFiLlama, and the interface is available in 18 languages.
 
 <p align="center">
   <a href="https://crypto-data-aggregator.modelcontextprotocol.name"><b>Live app</b></a> ·
-  <a href="https://crypto-data-aggregator-docs.modelcontextprotocol.name"><b>Documentation</b></a>
+  <a href="https://crypto-data-aggregator-docs.modelcontextprotocol.name"><b>Documentation</b></a> ·
+  <a href="#faq"><b>FAQ</b></a>
 </p>
 
 <p align="center">
-  Real-time cryptocurrency market data aggregator. Track 10,000+ coins, monitor 200+ DeFi protocols,<br>
-  manage portfolios, set price alerts, and analyze market sentiment—all in one place.
-</p>
-
-<p align="center">
-  <a href="#-quick-start">Quick Start</a> •
-  <a href="#-features">Features</a> •
-  <a href="#-feature-deep-dive">Deep Dive</a> •
-  <a href="#-api-endpoints">API</a> •
-  <a href="#-ai-agents">AI Agents</a> •
-  <a href="#-deployment">Deploy</a> •
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#access-and-pricing">Access</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#api-endpoints">API</a> ·
+  <a href="#mcp-servers">MCP</a> ·
+  <a href="#ai-agents-and-x402">x402</a> ·
+  <a href="#deployment">Deploy</a> ·
+  <a href="#faq">FAQ</a> ·
   <a href="docs/API.md">Docs</a>
 </p>
 
 ---
 
-## ⚡ Quick Start
+## Quick Start
+
+Requires Node.js 22.20 or newer in the 22 line, or 24.5 or newer (see `engines` in `package.json`).
 
 ```bash
-# Clone and run in 30 seconds
 git clone https://github.com/nirholas/crypto-data-aggregator.git
 cd crypto-data-aggregator
 npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) — no API keys needed! 🎉
+Open [http://localhost:3000](http://localhost:3000). All environment variables are optional for local browsing; copy `.env.example` to `.env.local` to add keys.
+
+Try the hosted API without installing anything. The `/api/market/*` endpoints need no key:
+
+```bash
+curl "https://crypto-data-aggregator.modelcontextprotocol.name/api/market/search?q=bitcoin"
+curl "https://crypto-data-aggregator.modelcontextprotocol.name/api/market/compare?ids=bitcoin,ethereum"
+```
+
+Upstream providers rate-limit unauthenticated requests, so during busy periods an endpoint can return an empty list until the upstream recovers.
 
 ---
 
-## 🎯 Why This Project?
+## Access and pricing
 
-| Feature         | Crypto Data Aggregator | Paid Alternatives |
-| --------------- | ---------------------- | ----------------- |
-| **API Key**     | ❌ None needed         | Required          |
-| **Rate Limit**  | ✅ Generous free tier  | Limited           |
-| **Self-Host**   | ✅ One click           | No                |
-| **PWA**         | ✅ Installable         | Rarely            |
-| **Open Source** | ✅ MIT License         | No                |
-| **DeFi Data**   | ✅ 200+ protocols      | Extra cost        |
+| Surface | Access |
+| --- | --- |
+| Web app | Open, no account needed to browse. |
+| `/api/market/*`, `/api/health`, news endpoints | Open, no API key. |
+| `/api/v1/*` and `/api/v2/*` | API key required (`X-API-Key` header or `api_key` query parameter). Without one the API answers 401. A few v2 routes are public: `/api/v2`, `/api/v2/health`, `/api/v2/openapi.json` and `GET /api/v2/graphql`. |
+| `/api/premium/*` | API key, or pay per request with [x402](https://x402.org) in USDC on Base. |
+
+Get a free key with `POST /api/register` and a JSON body such as `{"email": "you@example.com"}`. The key is shown once.
+
+| Tier | Price | Limits |
+| --- | --- | --- |
+| Free | $0 | 100 requests per day, 10 per minute |
+| Pro | $29 per month | 10,000 requests per day, 100 per minute |
+| Enterprise | $99 per month | Unlimited per day, 1,000 per minute |
+
+The v1 API is deprecated and returns `Deprecation` and `Sunset` headers (sunset date 2026-07-25). Use v2 for new integrations.
 
 ---
 
-## ✨ Features
+## Features
 
-### 📈 Market Data
+### Market Data
 
-- **Live Prices** — Real-time prices for 10,000+ cryptocurrencies
-- **Market Rankings** — Market cap, volume, and supply data
-- **Gainers & Losers** — Track top movers (1h, 24h, 7d, 30d)
-- **Trending Coins** — CoinGecko trending + social signals
-- **Categories** — Filter by DeFi, Gaming, Layer 2, Memecoins, and more
-- **New Listings** — Discover newly listed tokens
+- **Live Prices**: real-time prices for the coins CoinGecko lists
+- **Market Rankings**: Market cap, volume, and supply data
+- **Gainers & Losers**: Track top movers (1h, 24h, 7d, 30d)
+- **Trending Coins**: CoinGecko trending + social signals
+- **Categories**: Filter by DeFi, Gaming, Layer 2, Memecoins, and more
+- **New Listings**: Discover newly listed tokens
 
-### 🏦 DeFi Dashboard
+### DeFi Dashboard
 
-- **200+ Protocols** — TVL rankings from DeFiLlama
-- **Chain Analytics** — Ethereum, Solana, Arbitrum, Base, and 50+ chains
-- **Category Filters** — DEX, Lending, Bridges, Liquid Staking, Derivatives
-- **Protocol Comparison** — Side-by-side TVL and metrics comparison
-- **DeFi Yields** — Track yield farming APYs across protocols
+- **Protocols**: TVL rankings from DeFiLlama
+- **Chain Analytics**: TVL by chain, for example Ethereum, Solana, Arbitrum and Base
+- **Category Filters**: DEX, Lending, Bridges, Liquid Staking, Derivatives
+- **Protocol Comparison**: Side-by-side TVL and metrics comparison
+- **DeFi Yields**: Track yield farming APYs across protocols
 
-### 📊 Advanced Analytics
+### Advanced Analytics
 
 | Tool                 | Description                                                        |
 | -------------------- | ------------------------------------------------------------------ |
-| **🔥 Heatmap**       | Visual market overview with size-by-market-cap                     |
-| **🔍 Screener**      | Filter coins by market cap, volume, price change, ATH distance     |
-| **⚖️ Compare**       | Compare up to 5 coins side-by-side with historical charts          |
-| **📉 Charts**        | Interactive price charts with OHLC candlesticks                    |
-| **😱 Sentiment**     | Fear & Greed Index with historical trends                          |
-| **📊 Volatility**    | Risk metrics, Sharpe ratios, max drawdowns                         |
-| **🔗 Correlation**   | Asset correlation matrix for portfolio diversification             |
-| **💥 Liquidations**  | Real-time futures liquidation feed from major exchanges            |
-| **⛽ Gas Tracker**   | Multi-chain gas prices (ETH, Polygon, Base, Arbitrum, Optimism)    |
-| **📈 Derivatives**   | Funding rates, open interest, long/short ratios                    |
+| **Heatmap**       | Visual market overview with size-by-market-cap                     |
+| **Screener**      | Filter coins by market cap, volume, price change, ATH distance     |
+| **Compare**       | Compare up to 5 coins side-by-side with historical charts          |
+| **Charts**        | Interactive price charts with OHLC candlesticks                    |
+| **Sentiment**     | Fear & Greed Index with historical trends                          |
+| **Volatility**    | Risk metrics, Sharpe ratios, max drawdowns                         |
+| **Correlation**   | Asset correlation matrix for portfolio diversification             |
+| **Liquidations**  | Real-time futures liquidation feed from major exchanges            |
+| **Gas Tracker**   | Multi-chain gas prices (ETH, Polygon, Base, Arbitrum, Optimism)    |
+| **Funding**       | Funding rates and derivatives data                                 |
 
-### 🐋 On-Chain Analytics
+### On-Chain Analytics
 
 | Feature              | Description                                                    |
 | -------------------- | -------------------------------------------------------------- |
 | **Whale Tracking**   | Real-time large transaction alerts via Whale Alert API         |
-| **Exchange Flows**   | Track inflows/outflows from major exchanges                    |
-| **Smart Money**      | Follow institutional and whale wallet movements                |
+| **Smart Money**      | Whale and large-wallet movements (premium endpoint)            |
 | **Bitcoin On-Chain** | Mempool stats, fee estimates, block data via Mempool.space     |
-| **Token Unlocks**    | Track upcoming vesting schedules via DeFiLlama emissions       |
 
-### 💼 Portfolio & Tracking
+### Portfolio & Tracking
 
 | Feature                | Description                                            |
 | ---------------------- | ------------------------------------------------------ |
-| **💰 Portfolio**       | Track holdings with P&L, cost basis, and allocation    |
-| **⭐ Watchlist**       | Custom watchlists with drag-and-drop reordering        |
-| **🔔 Price Alerts**    | Set alerts for price targets (above/below)             |
-| **📤 Export**          | Export portfolio & watchlist as JSON/CSV               |
-| **🔄 Exchange Sync**   | Import holdings from Binance, Coinbase, Kraken, OKX    |
-| **📊 Analytics**       | Portfolio performance, allocation, and risk metrics    |
+| **Portfolio**       | Track holdings with P&L, cost basis, and allocation    |
+| **Watchlist**       | Custom watchlists with drag-and-drop reordering        |
+| **Price Alerts**    | Set alerts for price targets (above/below)             |
+| **Export**          | Export portfolio & watchlist as JSON/CSV               |
+| **Exchange Sync**   | Import holdings from exchanges (`src/lib/exchange-sync.ts`) |
+| **Analytics**       | Portfolio performance, allocation, and risk metrics    |
 
-### 🔐 Authentication & User Features
+### Authentication & User Features
 
 | Feature              | Description                                                |
 | -------------------- | ---------------------------------------------------------- |
-| **OAuth Login**      | Sign in with Google, GitHub, or Discord                    |
+| **OAuth Login**      | Sign in with Google, GitHub, Discord or Twitter            |
 | **Magic Links**      | Passwordless email authentication                          |
 | **Email Alerts**     | Receive price alerts and digests via email (Resend)        |
 | **Newsletter**       | Daily/weekly crypto news digests                           |
 | **Push Notifications**| Browser push for breaking news                            |
 
-### 🤖 AI Features
+### AI Features
 
 | Feature              | Description                                                |
 | -------------------- | ---------------------------------------------------------- |
-| **AI Analysis**      | GPT-powered market analysis and insights                   |
+| **AI Analysis**      | LLM-powered market analysis (OpenAI, Groq, Anthropic or OpenRouter, key required) |
 | **AI Debate**        | Bull vs Bear AI debates on market topics                   |
 | **Claim Extraction** | Extract verifiable claims from news articles               |
 | **Clickbait Detector**| Score headlines for clickbait content                     |
 | **Summarization**    | AI-powered article summaries                               |
-| **Ask AI**           | Natural language queries about crypto data                 |
+| **Ask AI**           | Natural language queries about crypto data (`/api/ask`)    |
 
-### ⚡ Power User Features
+### Power User Features
 
-- **⌨️ Keyboard Shortcuts** — Vim-style navigation (`j/k`, `g+h/t/w/p`)
-- **🔎 Command Palette** — Quick actions with `Cmd+K` / `Ctrl+K`
-- **🌙 Dark Mode** — Beautiful dark theme with `d` toggle
-- **📱 PWA** — Install as app on mobile & desktop
-- **🔄 Cross-Tab Sync** — Watchlist syncs across browser tabs
-- **🌍 18 Languages** — Full i18n support
+- **Keyboard Shortcuts**: Vim-style navigation (`j/k`, `g+h/t/w/p`)
+- **Command Palette**: Quick actions with `Cmd+K` / `Ctrl+K`
+- **Dark Mode**: Beautiful dark theme with `d` toggle
+- **PWA**: Install as app on mobile & desktop
+- **Cross-Tab Sync**: Watchlist syncs across browser tabs
+- **18 Languages**: Full i18n support
 
 ---
 
-## 🧩 Integrations & SDKs
+## Integrations & SDKs
 
 ### Official SDKs
 
@@ -190,9 +187,9 @@ Chrome/Edge extension for quick crypto news access:
 ### Raycast Extension
 
 Native Raycast commands:
-- `crypto-news` — Latest news
-- `crypto-breaking` — Breaking news
-- `crypto-trending` — Trending topics
+- `crypto-news`: Latest news
+- `crypto-breaking`: Breaking news
+- `crypto-trending`: Trending topics
 
 ### CLI Tool
 
@@ -207,45 +204,25 @@ node cli/index.js --breaking   # Breaking news
 node cli/index.js --json       # JSON output
 ```
 
-### MCP Server (AI Agents)
+### MCP servers
 
-Model Context Protocol server for Claude, ChatGPT, and other AI assistants:
+See [MCP servers](#mcp-servers) below: a hosted gateway with 10 market tools and a local news server with 14 tools.
 
-```bash
-# Claude Desktop (stdio mode)
-node mcp/index.js
+### ChatGPT plugin files
 
-# ChatGPT Developer Mode (HTTP/SSE)
-node mcp/index.js --http
-```
-
-**Available Tools:**
-- `get_crypto_news` — Latest headlines
-- `search_crypto_news` — Search by keywords
-- `get_defi_news` — DeFi-specific news
-- `get_bitcoin_news` — Bitcoin news
-- `get_market_data` — Real-time prices
-- `get_trending_coins` — Trending cryptocurrencies
-
-### ChatGPT Plugin
-
-OpenAPI-compatible plugin for ChatGPT:
-- Full OpenAPI 3.0 specification at `/chatgpt/openapi.yaml`
-- AI plugin manifest at `/.well-known/ai-plugin.json`
+The OpenAPI description for a ChatGPT plugin is in [`chatgpt/openapi.yaml`](chatgpt/openapi.yaml) in this repository, and the plugin manifest is served at `/.well-known/ai-plugin.json`.
 
 ### Embeddable Widgets
 
-```html
-<!-- Price Ticker -->
-<iframe src="https://your-domain.com/widget/ticker.html" />
+The widget sources are in [`widget/`](widget/) (`ticker.html`, `carousel.html`). The hosted site does not serve them, so copy them to your own host and point the iframe at that copy:
 
-<!-- News Carousel -->
-<iframe src="https://your-domain.com/widget/carousel.html" />
+```html
+<iframe src="https://your-host.example/widget/ticker.html" title="Price ticker"></iframe>
 ```
 
 ---
 
-## 🎯 Feature Deep Dive
+## Feature Deep Dive
 
 ### Market Heatmap
 
@@ -262,11 +239,11 @@ Visualize the entire crypto market at a glance with our interactive heatmap.
 
 **Color Scale:**
 
-- `+20%+` — Lightest (near white)
-- `+10%` — Light gray
-- `0%` — Mid gray
-- `-10%` — Dark gray
-- `-20%+` — Darkest (near black)
+- `+20%+`: Lightest (near white)
+- `+10%`: Light gray
+- `0%`: Mid gray
+- `-10%`: Dark gray
+- `-20%+`: Darkest (near black)
 
 ---
 
@@ -288,15 +265,15 @@ Find coins matching your exact criteria with powerful filters and presets.
 
 | Preset          | Criteria                |
 | --------------- | ----------------------- |
-| 🐋 Large Caps   | Market Cap > $10B       |
-| 🦈 Mid Caps     | $1B - $10B              |
-| 🐟 Small Caps   | $100M - $1B             |
-| 🦐 Micro Caps   | < $100M                 |
-| 🔥 Hot Today    | 24h Change > +10%       |
-| 📉 Dipping      | 24h Change < -10%       |
-| 🎯 Near ATH     | Within -10% of ATH      |
-| 💎 Far From ATH | More than -50% from ATH |
-| 📊 High Volume  | Volume > $1B            |
+| Large Caps   | Market Cap > $10B       |
+| Mid Caps     | $1B - $10B              |
+| Small Caps   | $100M - $1B             |
+| Micro Caps   | < $100M                 |
+| Hot Today    | 24h Change > +10%       |
+| Dipping      | 24h Change < -10%       |
+| Near ATH     | Within -10% of ATH      |
+| Far From ATH | More than -50% from ATH |
+| High Volume  | Volume > $1B            |
 
 **Additional Features:**
 
@@ -341,11 +318,11 @@ Track market psychology with Fear & Greed metrics and social signals.
 
 | Value  | Label            | Market Condition             |
 | ------ | ---------------- | ---------------------------- |
-| 0-20   | 😱 Extreme Fear  | Potential buying opportunity |
-| 21-40  | 😰 Fear          | Cautious sentiment           |
-| 41-60  | 😐 Neutral       | Balanced market              |
-| 61-80  | 😊 Greed         | Optimistic sentiment         |
-| 81-100 | 🤑 Extreme Greed | Potential correction         |
+| 0-20   | Extreme Fear  | Potential buying opportunity |
+| 21-40  | Fear          | Cautious sentiment           |
+| 41-60  | Neutral       | Balanced market              |
+| 61-80  | Greed         | Optimistic sentiment         |
+| 81-100 | Extreme Greed | Potential correction         |
 
 **Dashboard Components:**
 
@@ -374,9 +351,9 @@ Professional-grade portfolio management with real-time P&L.
 
 **Transaction Types:**
 
-- Buy — Add to position
-- Sell — Reduce position
-- Transfer — Move between wallets
+- Buy: Add to position
+- Sell: Reduce position
+- Transfer: Move between wallets
 
 **Import/Export:**
 
@@ -414,9 +391,9 @@ Create and manage custom watchlists with real-time updates.
 
 **Export Formats:**
 
-- JSON — Full data with metadata
-- CSV — Spreadsheet compatible
-- Plain Text — Simple list of symbols
+- JSON: Full data with metadata
+- CSV: Spreadsheet compatible
+- Plain Text: Simple list of symbols
 
 ---
 
@@ -473,12 +450,12 @@ Comprehensive DeFi analytics powered by DeFiLlama.
 
 **Categories Tracked:**
 
-- 🔄 DEXes (Uniswap, Curve, etc.)
-- 🏦 Lending (Aave, Compound, etc.)
-- 🌉 Bridges (Stargate, Across, etc.)
-- 💧 Liquid Staking (Lido, Rocket Pool, etc.)
-- 📈 Derivatives (GMX, dYdX, etc.)
-- 🎰 Yield Aggregators (Yearn, Beefy, etc.)
+- DEXes
+- Lending
+- Bridges
+- Liquid staking
+- Derivatives
+- Yield aggregators
 
 ---
 
@@ -512,9 +489,11 @@ Interactive price charts with multiple timeframes and data types.
 
 ---
 
-## 🖥️ Pages & Routes
+## Pages and routes
 
-### Market Data
+Pages are served at the root for the main routes and under `/{locale}` (for example `/es/markets`) for the 18 supported locales. Some pages exist only under a locale prefix, such as `/en/ai`.
+
+### Market data
 
 | Route                 | Description                         |
 | --------------------- | ----------------------------------- |
@@ -526,127 +505,115 @@ Interactive price charts with multiple timeframes and data types.
 | `/markets/categories` | Browse by category                  |
 | `/markets/exchanges`  | Exchange volume rankings            |
 | `/markets/new`        | Recently listed coins               |
-
-### Coin Details
-
-| Route            | Description                                      |
-| ---------------- | ------------------------------------------------ |
-| `/coin/[coinId]` | Detailed coin page with charts, stats, and links |
+| `/coin/[coinId]`      | Coin page with charts, stats, links |
 
 ### Analytics
 
 | Route          | Description                              |
 | -------------- | ---------------------------------------- |
-| `/defi`        | DeFi dashboard with protocols & chains   |
+| `/defi`        | DeFi dashboard with protocols and chains |
 | `/heatmap`     | Visual market heatmap                    |
-| `/screener`    | Advanced coin screener with filters      |
+| `/screener`    | Coin screener with filters               |
 | `/compare`     | Compare multiple coins                   |
 | `/sentiment`   | Fear & Greed analysis                    |
 | `/movers`      | Top movers overview                      |
-| `/volatility`  | Volatility analysis & risk metrics       |
+| `/volatility`  | Volatility analysis and risk metrics     |
 | `/correlation` | Asset correlation matrix                 |
 | `/liquidations`| Futures liquidation feed                 |
-| `/derivatives` | Funding rates & open interest            |
 | `/gas`         | Multi-chain gas tracker                  |
-| `/unlocks`     | Token unlock schedule                    |
+| `/halving`     | Bitcoin halving countdown                |
 
-### User Features
+### User features
 
 | Route           | Description                     |
 | --------------- | ------------------------------- |
 | `/portfolio`    | Portfolio tracker               |
 | `/watchlist`    | Saved coins watchlist           |
-| `/alerts`       | Manage price alerts             |
-| `/auth/signin`  | Sign in with OAuth/Magic Link   |
+| `/auth/login`   | Sign in with OAuth or magic link |
 | `/settings`     | User preferences                |
 
-### AI Features
+### AI features
 
-| Route           | Description                      |
-| --------------- | -------------------------------- |
-| `/ai`           | AI market analysis               |
-| `/ai/debate`    | Bull vs Bear AI debates          |
-| `/ask`          | Natural language queries         |
+| Route                | Description                      |
+| -------------------- | -------------------------------- |
+| `/{locale}/ai`       | AI market analysis               |
+| `/{locale}/ai/debate`| Bull vs Bear AI debates          |
 
 ---
 
-## 🔌 API Endpoints
+## API endpoints
 
-All endpoints return JSON. Free tier requires no API key. Premium tier supports x402 micropayments.
+All endpoints return JSON. See [Access and pricing](#access-and-pricing) for which ones need a key. Replace `http://localhost:3000` with `https://crypto-data-aggregator.modelcontextprotocol.name` to use the hosted API.
 
-### Free API (v1)
+### Open market endpoints (no key)
 
 ```bash
-# Get top 100 coins by market cap
-curl "http://localhost:3000/api/market/coins"
+# Top coins by market cap
+curl "http://localhost:3000/api/market/coins?type=top&limit=10"
 
-# Get coin details
-curl "http://localhost:3000/api/market/snapshot/bitcoin"
+# A coin's data on a past date (date is required, DD-MM-YYYY)
+curl "http://localhost:3000/api/market/snapshot/bitcoin?date=30-12-2024"
 
-# Get price history (7 days)
+# Price history
 curl "http://localhost:3000/api/market/history/bitcoin?days=7"
 
 # Search coins
 curl "http://localhost:3000/api/market/search?q=ethereum"
 
-# DeFi protocols
-curl "http://localhost:3000/api/defi"
-
-# Fear & Greed Index
-curl "http://localhost:3000/api/sentiment"
+# Compare coins
+curl "http://localhost:3000/api/market/compare?ids=bitcoin,ethereum,solana"
 ```
 
-### Premium API (v2)
+### Keyed v2 endpoints
+
+Get a free key first, then pass it in `X-API-Key`:
 
 ```bash
-# GraphQL endpoint
-curl -X POST "http://localhost:3000/api/v2/graphql" \
+curl -X POST "http://localhost:3000/api/register" \
   -H "Content-Type: application/json" \
-  -d '{"query": "{ coins(limit: 10) { id name price } }"}'
+  -d '{"email": "you@example.com"}'
 
-# Batch requests (up to 10 coins)
-curl "http://localhost:3000/api/v2/batch?coins=bitcoin,ethereum,solana"
+curl -H "X-API-Key: $CDA_API_KEY" "http://localhost:3000/api/v2/coins"
 
-# Volatility metrics
-curl "http://localhost:3000/api/v2/volatility/bitcoin"
-
-# AI-powered analysis
-curl -X POST "http://localhost:3000/api/premium/ai/analyze" \
-  -H "Content-Type: application/json" \
-  -d '{"coin": "bitcoin", "prompt": "What is the outlook?"}'
+# Batch requests (POST, up to 10 sub-requests)
+curl -X POST "http://localhost:3000/api/v2/batch" \
+  -H "X-API-Key: $CDA_API_KEY" -H "Content-Type: application/json" \
+  -d '{"requests": [{"endpoint": "/api/v2/global"}, {"endpoint": "/api/v2/trending"}]}'
 ```
 
-### Endpoint Reference
+The OpenAPI 3.1 document for v2 is at `/api/v2/openapi.json` and Swagger UI at `/docs/swagger`.
 
-| Endpoint                         | Method | Description                          |
-| -------------------------------- | ------ | ------------------------------------ |
-| `/api/market/coins`              | GET    | Paginated coin list with market data |
-| `/api/market/snapshot/[coinId]`  | GET    | Detailed coin data                   |
-| `/api/market/history/[coinId]`   | GET    | Historical price data                |
-| `/api/market/ohlc/[coinId]`      | GET    | OHLC candlestick data                |
-| `/api/market/search`             | GET    | Search coins by name/symbol          |
-| `/api/market/categories`         | GET    | List all categories                  |
-| `/api/market/exchanges`          | GET    | Exchange rankings                    |
-| `/api/defi`                      | GET    | Protocol TVL rankings                |
-| `/api/trending`                  | GET    | Trending coins                       |
-| `/api/sentiment`                 | GET    | Fear & Greed index                   |
-| `/api/gas`                       | GET    | Multi-chain gas prices               |
-| `/api/v1/alerts`                 | GET    | Price alerts                         |
-| `/api/v1/whales`                 | GET    | Whale transactions                   |
-| `/api/v1/liquidations`           | GET    | Futures liquidations                 |
-| `/api/v1/derivatives`            | GET    | Funding rates & open interest        |
-| `/api/v2/graphql`                | POST   | GraphQL API (premium)                |
-| `/api/v2/batch`                  | GET    | Batch coin data (premium)            |
-| `/api/v2/webhooks`               | POST   | Webhook management (premium)         |
-| `/api/v2/volatility/[coinId]`    | GET    | Volatility metrics (premium)         |
-| `/api/premium/ai/analyze`        | POST   | AI market analysis                   |
-| `/api/premium/ai/debate`         | POST   | Bull vs Bear debate                  |
-| `/api/premium/screener`          | GET    | Advanced screener                    |
-| `/api/premium/whales`            | GET    | Premium whale tracking               |
+### Endpoint reference
 
-### 🌟 Power Features (Often Overlooked)
+| Endpoint                         | Method | Access   | Description                          |
+| -------------------------------- | ------ | -------- | ------------------------------------ |
+| `/api/market/coins`              | GET    | open     | Coin list with market data           |
+| `/api/market/snapshot/[coinId]`  | GET    | open     | Coin data on a past date (`?date=`)  |
+| `/api/market/history/[coinId]`   | GET    | open     | Historical price data                |
+| `/api/market/ohlc/[coinId]`      | GET    | open     | OHLC candlestick data                |
+| `/api/market/search`             | GET    | open     | Search coins by name or symbol       |
+| `/api/market/compare`            | GET    | open     | Compare coins (`?ids=a,b,c`)         |
+| `/api/market/categories`         | GET    | open     | List categories                      |
+| `/api/market/exchanges`          | GET    | open     | Exchange rankings                    |
+| `/api/market/derivatives`        | GET    | open     | Derivatives market data              |
+| `/api/market/defi`               | GET    | open     | Global DeFi market figures           |
+| `/api/trending`                  | GET    | open     | Trending news topics                 |
+| `/api/sentiment`                 | GET    | open     | AI news sentiment (needs `GROQ_API_KEY` on the server) |
+| `/api/defi`                      | GET    | open     | DeFi news                            |
+| `/api/v1/coins`, `/api/v1/global`, `/api/v1/gas`, `/api/v1/defi` | GET | key | Deprecated v1 data endpoints |
+| `/api/v2/coins`, `/api/v2/coin/[id]`, `/api/v2/historical/[id]` | GET | key | Coins, one coin, history |
+| `/api/v2/global`, `/api/v2/defi`, `/api/v2/gas`, `/api/v2/ticker`, `/api/v2/search`, `/api/v2/trending`, `/api/v2/volatility` | GET | key | Global stats, DeFi, gas, ticker, search, trending, volatility |
+| `/api/v2/batch`                  | POST   | key      | Up to 10 sub-requests in one call    |
+| `/api/v2/graphql`                | POST   | key      | GraphQL (the `GET` schema is public) |
+| `/api/v2/webhooks`               | GET/POST | key    | Webhook management                   |
+| `/api/premium/ai/analyze`        | POST   | key or x402 | AI market analysis                |
+| `/api/premium/ai/signals`, `/api/premium/ai/sentiment`, `/api/premium/ai/summary`, `/api/premium/ai/compare` | POST | key or x402 | Other AI endpoints |
+| `/api/premium/whales/alerts`, `/api/premium/whales/transactions`, `/api/premium/smart-money` | GET | key or x402 | Whale and smart-money data |
+| `/api/premium/analytics/screener`, `/api/premium/screener/advanced` | GET | key or x402 | Screeners |
 
-These powerful endpoints are frequently missed - try them out!
+### More endpoints
+
+Additional news and AI endpoints. Several AI endpoints need a provider key configured on the server and return an error without it.
 
 #### AI Intelligence
 
@@ -666,16 +633,14 @@ These powerful endpoints are frequently missed - try them out!
 | Endpoint                     | Method | Description                          |
 | ---------------------------- | ------ | ------------------------------------ |
 | `/api/analytics/anomalies`   | GET    | Unusual pattern detection            |
-| `/api/analytics/sources`     | GET    | Source credibility scores            |
+| `/api/analytics/credibility` | GET    | Source credibility scores            |
 | `/api/analytics/headlines`   | GET    | Track headline edits over time       |
-| `/api/bitcoin/halving`       | GET    | Halving countdown with estimates     |
+| `/api/bitcoin/block-height`  | GET    | Current Bitcoin block height         |
 
 #### Developer Tools
 
 | Endpoint               | Method | Description                    |
 | ---------------------- | ------ | ------------------------------ |
-| `/api/v2/graphql`      | POST   | Full GraphQL API for queries   |
-| `/api/v2/batch`        | POST   | Batch multiple API calls       |
 | `/api/atom`            | GET    | Atom feed (alt to RSS)         |
 | `/api/opml`            | GET    | OPML export for RSS readers    |
 | `/api/sse`             | GET    | Server-Sent Events stream      |
@@ -683,13 +648,13 @@ These powerful endpoints are frequently missed - try them out!
 | `/api/v2/openapi.json` | GET    | OpenAPI 3.1 specification      |
 | `/docs/swagger`        | GET    | Interactive Swagger UI         |
 
-📚 See [docs/API.md](docs/API.md) for complete API reference with examples.
+See [docs/API.md](docs/API.md) for complete API reference with examples.
 
 ---
 
-## 🤖 AI Agents
+## AI agents and x402
 
-This API is designed for AI agent discoverability with full x402 payment protocol support.
+The site publishes machine-readable discovery files and supports the x402 payment protocol on its premium endpoints.
 
 ### Discovery Files
 
@@ -701,6 +666,7 @@ AI agents can discover this API through standard discovery endpoints:
 | **llms-full.txt**  | `/llms-full.txt`              | Extended documentation with examples |
 | **agents.json**    | `/agents.json`                | Machine-readable endpoint catalog    |
 | **ai-plugin.json** | `/.well-known/ai-plugin.json` | OpenAI plugin manifest               |
+| **mcp.json**       | `/.well-known/mcp.json`       | MCP discovery document               |
 
 ### x402 Payment Protocol
 
@@ -712,7 +678,7 @@ This API supports the [x402 payment protocol](https://x402.org) for autonomous m
 | **Networks**    | Base (mainnet), Base Sepolia (testnet) |
 | **Asset**       | USDC                                   |
 | **Min Payment** | $0.001 per request                     |
-| **No API Keys** | Just pay and access                    |
+| **Scope**       | `/api/premium/*` (an API key also works) |
 
 ### For AI Agent Developers
 
@@ -728,16 +694,15 @@ const client = new x402Client();
 registerExactEvmScheme(client, { signer: account });
 
 // Create payment-enabled HTTP client
-const api = wrapAxiosWithPayment(axios.create({ baseURL: 'https://your-domain.com/api' }), client);
+const api = wrapAxiosWithPayment(axios.create({ baseURL: 'https://crypto-data-aggregator.modelcontextprotocol.name/api' }), client);
 
 // Payments are handled automatically on 402 responses
-const response = await api.get('/market/snapshot/bitcoin');
+const response = await api.get('/premium/ai/signals');
 ```
 
 ### Bazaar Discovery
 
-This API is registered with the
-[x402 Bazaar](https://docs.x402.org/core-concepts/bazaar-discovery-layer) for autonomous discovery:
+The premium routes declare [x402 Bazaar](https://docs.x402.org/core-concepts/bazaar-discovery-layer) discovery metadata (`src/lib/x402/routes.ts`). With a Bazaar-capable facilitator client you can list resources:
 
 ```typescript
 import { HTTPFacilitatorClient } from '@x402/core/http';
@@ -749,17 +714,16 @@ const client = withBazaar(
   })
 );
 
-// Discover crypto data endpoints
 const resources = await client.extensions.discovery.listResources({ type: 'http' });
 ```
 
-📚 See [docs/X402_INTEGRATION.md](docs/X402_INTEGRATION.md) for complete x402 integration guide.
+See [docs/X402_INTEGRATION.md](docs/X402_INTEGRATION.md) for complete x402 integration guide.
 
 ---
 
-## 📡 Data Sources
+## Data Sources
 
-All data is fetched from free, public APIs — no API keys required for basic usage.
+Data is fetched from public APIs. The main sources are CoinGecko, DeFiLlama and Alternative.me; [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) lists the others (CryptoCompare, Blockchain.com, Messari, CoinGlass, GoPlus Labs, Etherscan, Mempool.space and Blockstream). No upstream key is required for basic usage, but unauthenticated CoinGecko requests are rate limited.
 
 ### CoinGecko
 
@@ -773,8 +737,6 @@ All data is fetched from free, public APIs — no API keys required for basic us
 | Trending     | `/search/trending`         | 10-50 calls/min |
 | Categories   | `/coins/categories`        | 10-50 calls/min |
 | Exchanges    | `/exchanges`               | 10-50 calls/min |
-
-> 💡 **Pro Tip:** Set `COINGECKO_API_KEY` for 500+ calls/min with Pro plan.
 
 ### DeFiLlama
 
@@ -792,59 +754,59 @@ All data is fetched from free, public APIs — no API keys required for basic us
 
 ---
 
-## 🔎 Command Palette
+## Command Palette
 
-Power user's best friend — access any feature instantly with `Cmd+K` / `Ctrl+K`.
+Open the command palette with `Cmd+K` / `Ctrl+K` (or `/`). The commands are defined in `src/components/CommandPalette.tsx`.
 
-### Available Commands
+| Group      | Commands                                                                                                  |
+| ---------- | --------------------------------------------------------------------------------------------------------- |
+| Navigation | Home, Markets, DeFi Dashboard, Trending, Top Movers, Bitcoin / Ethereum / NFT / Regulation news, News Sources, Topics, About |
+| Search     | Search Bitcoin, Ethereum, DeFi or ETF news                                                                |
+| Actions    | Toggle Dark Mode, Open GitHub Repository, View API Documentation, Share this site, View Bookmarks, Clear Local Storage |
 
-**Navigation:** | Command | Description | |---------|-------------| | 🏠 Go to Home | Navigate to
-markets dashboard | | 📈 Go to Markets | Full coin rankings | | 🏦 Go to DeFi | DeFi protocol
-dashboard | | 🔥 Go to Trending | Trending coins | | 🚀 Go to Movers | Top gainers and losers | | ⭐
-Go to Watchlist | Your saved coins | | 💼 Go to Portfolio | Portfolio tracker | | ⚖️ Go to Compare |
-Coin comparison | | 🔥 Go to Heatmap | Market heatmap | | 🔍 Go to Screener | Advanced screener |
-
-**Actions:** | Command | Description | |---------|-------------| | 🌙 Toggle Dark Mode | Switch
-theme | | 🔔 Manage Alerts | Open alerts panel | | ⌨️ Keyboard Shortcuts | Show help modal |
-
-**Search:** Type any coin name to search instantly!
+Type any coin or topic to search.
 
 ---
 
-## ⌨️ Keyboard Shortcuts
+## Keyboard Shortcuts
 
-Power user navigation — works everywhere!
+Shortcuts are defined in `src/components/KeyboardShortcuts.tsx`. Press `?` in the app to see the list.
 
 ### Navigation
 
 | Key       | Action                    |
 | --------- | ------------------------- |
-| `j` / `k` | Navigate down/up in lists |
-| `Enter`   | Open selected item        |
-| `Escape`  | Close modal / blur input  |
+| `j` / `k` | Next / previous article   |
+| `Enter`   | Open article              |
+| `Esc`     | Close dialog              |
 
-### Quick Access (`g` + key)
+### Go to (`g` then a key)
 
-| Key   | Action          |
-| ----- | --------------- |
-| `g h` | Go to Home      |
-| `g t` | Go to Trending  |
-| `g w` | Go to Watchlist |
-| `g p` | Go to Portfolio |
-| `g c` | Go to Compare   |
-| `g d` | Go to DeFi      |
+| Keys  | Destination |
+| ----- | ----------- |
+| `g h` | Home        |
+| `g t` | Trending    |
+| `g s` | Sources     |
+| `g b` | Bookmarks   |
+| `g r` | Reader      |
+| `g w` | Watchlist   |
+| `g p` | Portfolio   |
+| `g c` | Compare     |
+| `g ,` | Settings    |
 
 ### Actions
 
-| Key            | Action                        |
-| -------------- | ----------------------------- |
-| `/` or `Cmd+K` | Open search / command palette |
-| `d`            | Toggle dark mode              |
-| `?`            | Show shortcuts help           |
+| Key              | Action                          |
+| ---------------- | ------------------------------- |
+| `/` or `Cmd+K`   | Open search                     |
+| `d`              | Toggle dark mode                |
+| `w`              | Toggle watchlist (coin page)    |
+| `a`              | Add price alert (coin page)     |
+| `?`              | Show shortcuts                  |
 
 ---
 
-## 📱 Progressive Web App (PWA)
+## Progressive Web App (PWA)
 
 Install Crypto Data Aggregator as an app on any device!
 
@@ -852,10 +814,10 @@ Install Crypto Data Aggregator as an app on any device!
 
 | Feature             | Description                            |
 | ------------------- | -------------------------------------- |
-| 📲 **Installable**  | Add to home screen on mobile & desktop |
-| 📴 **Offline Mode** | Browse cached data without internet    |
-| ⚡ **Fast Loading** | Aggressive caching strategies          |
-| 🔄 **Auto Updates** | Seamless background updates            |
+| **Installable**  | Add to home screen on mobile & desktop |
+| **Offline Mode** | Browse cached data without internet    |
+| **Fast Loading** | Aggressive caching strategies          |
+| **Auto Updates** | Seamless background updates            |
 
 ### Install
 
@@ -871,351 +833,21 @@ Install Crypto Data Aggregator as an app on any device!
 
 ---
 
-## 🚀 Deployment
+## MCP servers
 
-### One-Click Deploy
+There are two MCP servers for this project.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fnirholas%2Fcrypto-data-aggregator)
+### Hosted gateway (10 market tools)
 
-### Docker
+The gateway at `https://modelcontextprotocol.name/mcp/crypto-data-aggregator` speaks [MCP Streamable HTTP](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#streamable-http), so no local install is needed. It is run by the [modelcontextprotocol.name](https://modelcontextprotocol.name) gateway, not by code in this repository, and it depends on upstream market-data providers, so a tool call can return an upstream error such as HTTP 429.
 
-```bash
-# Build and run
-docker build -t crypto-data-aggregator .
-docker run -p 3000:3000 crypto-data-aggregator
-```
-
-### Manual Deployment
+Claude Code:
 
 ```bash
-# Install dependencies
-npm install
-
-# Build for production
-npm run build
-
-# Start production server
-npm start
+claude mcp add --transport http crypto-data-aggregator https://modelcontextprotocol.name/mcp/crypto-data-aggregator
 ```
 
----
-
-## 🔧 Environment Variables
-
-| Variable                   | Required | Default                            | Description                        |
-| -------------------------- | -------- | ---------------------------------- | ---------------------------------- |
-| **Market Data**            |          |                                    |                                    |
-| `COINGECKO_API_KEY`        | No       | -                                  | Pro API key for higher rate limits |
-| `COINGECKO_BASE_URL`       | No       | `https://api.coingecko.com/api/v3` | API base URL                       |
-| `DEFILLAMA_BASE_URL`       | No       | `https://api.llama.fi`             | DeFiLlama API URL                  |
-| **Authentication**         |          |                                    |                                    |
-| `AUTH_SECRET`              | Yes*     | -                                  | NextAuth secret (for OAuth)        |
-| `GOOGLE_CLIENT_ID`         | No       | -                                  | Google OAuth client ID             |
-| `GOOGLE_CLIENT_SECRET`     | No       | -                                  | Google OAuth client secret         |
-| `GITHUB_CLIENT_ID`         | No       | -                                  | GitHub OAuth client ID             |
-| `GITHUB_CLIENT_SECRET`     | No       | -                                  | GitHub OAuth client secret         |
-| `DISCORD_CLIENT_ID`        | No       | -                                  | Discord OAuth client ID            |
-| `DISCORD_CLIENT_SECRET`    | No       | -                                  | Discord OAuth client secret        |
-| `TWITTER_CLIENT_ID`        | No       | -                                  | Twitter OAuth client ID            |
-| `TWITTER_CLIENT_SECRET`    | No       | -                                  | Twitter OAuth client secret        |
-| **Email**                  |          |                                    |                                    |
-| `RESEND_API_KEY`           | No       | -                                  | Resend API key for email           |
-| **AI Providers**           |          |                                    |                                    |
-| `OPENAI_API_KEY`           | No       | -                                  | OpenAI API key for AI features     |
-| `ANTHROPIC_API_KEY`        | No       | -                                  | Anthropic Claude API key           |
-| `GROQ_API_KEY`             | No       | -                                  | Groq API key (fast inference)      |
-| **Storage**                |          |                                    |                                    |
-| `UPSTASH_REDIS_REST_URL`   | No       | -                                  | Upstash Redis URL                  |
-| `UPSTASH_REDIS_REST_TOKEN` | No       | -                                  | Upstash Redis token                |
-| **Exchange APIs**          |          |                                    |                                    |
-| `BINANCE_API_KEY`          | No       | -                                  | Binance API key for portfolio sync |
-| `BINANCE_API_SECRET`       | No       | -                                  | Binance API secret                 |
-| `COINBASE_API_KEY`         | No       | -                                  | Coinbase API key                   |
-| `KRAKEN_API_KEY`           | No       | -                                  | Kraken API key                     |
-| **x402 Payments**          |          |                                    |                                    |
-| `X402_PRIVATE_KEY`         | No       | -                                  | Wallet private key for x402        |
-| `X402_FACILITATOR_URL`     | No       | `https://x402.org/facilitator`     | x402 facilitator URL               |
-
-*Required only if using authentication features.
-
-Create `.env.local` for local development:
-
-```env
-# Required for authentication
-AUTH_SECRET=your-random-secret-key
-
-# Optional: For production with higher rate limits
-COINGECKO_API_KEY=your_api_key
-COINGECKO_BASE_URL=https://pro-api.coingecko.com/api/v3
-
-# Optional: For AI features
-OPENAI_API_KEY=sk-...
-
-# Optional: For email notifications
-RESEND_API_KEY=re_...
-
-# Optional: For Redis caching
-UPSTASH_REDIS_REST_URL=https://...
-UPSTASH_REDIS_REST_TOKEN=...
-```
-
-> 💡 **Note:** No API keys required for basic usage! The free tier works great for development and
-> small-scale deployments.
-
----
-
-## 🛠️ Tech Stack
-
-| Layer             | Technology                                                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **Framework**     | [Next.js 16](https://nextjs.org/) with App Router                                                                         |
-| **Language**      | [TypeScript 5](https://www.typescriptlang.org/)                                                                           |
-| **Styling**       | [Tailwind CSS 4](https://tailwindcss.com/)                                                                                |
-| **Data Fetching** | [SWR](https://swr.vercel.app/) with stale-while-revalidate                                                                |
-| **Charts**        | [Recharts](https://recharts.org/)                                                                                         |
-| **Animations**    | [Framer Motion](https://www.framer.com/motion/)                                                                           |
-| **Icons**         | [Lucide React](https://lucide.dev/) + [Heroicons](https://heroicons.com/)                                                 |
-| **Testing**       | [Vitest](https://vitest.dev/) + [Playwright](https://playwright.dev/) + Testing Library                                   |
-| **i18n**          | [next-intl](https://next-intl-docs.vercel.app/) with 18 languages                                                         |
-| **Auth**          | NextAuth.js with OAuth + Magic Links                                                                                      |
-| **Email**         | [Resend](https://resend.com/) for transactional email                                                                     |
-| **Storage**       | [Upstash Redis](https://upstash.com/) with memory fallback                                                                |
-| **APIs**          | [CoinGecko](https://www.coingecko.com/) • [DeFiLlama](https://defillama.com/) • [Alternative.me](https://alternative.me/) • [Whale Alert](https://whale-alert.io/) |
-
-### Supported Languages
-
-🇺🇸 English • 🇪🇸 Español • 🇫🇷 Français • 🇩🇪 Deutsch • 🇮🇹 Italiano • 🇵🇹 Português • 🇳🇱 Nederlands • 🇵🇱 Polski • 🇷🇺 Русский • 🇹🇷 Türkçe • 🇸🇦 العربية • 🇯🇵 日本語 • 🇰🇷 한국어 • 🇨🇳 简体中文 • 🇹🇼 繁體中文 • 🇻🇳 Tiếng Việt • 🇹🇭 ไทย • 🇮🇩 Indonesia
-
----
-
-## ⚡ Caching & Performance
-
-Multi-layer caching strategy for optimal performance and API efficiency.
-
-### Caching Layers
-
-| Layer             | TTL          | Purpose                            |
-| ----------------- | ------------ | ---------------------------------- |
-| **Memory Cache**  | 30s-5min     | Server-side request deduplication  |
-| **SWR Cache**     | Configurable | Client-side stale-while-revalidate |
-| **ISR**           | 60s          | Incremental Static Regeneration    |
-| **Browser Cache** | Varies       | HTTP cache headers                 |
-
-### Cache TTL by Data Type
-
-| Data Type       | TTL        | Reason                |
-| --------------- | ---------- | --------------------- |
-| Coin Prices     | 30 seconds | Real-time market data |
-| Coin List       | 5 minutes  | Rarely changes        |
-| Historical Data | 10 minutes | Immutable past data   |
-| DeFi TVL        | 2 minutes  | Updates frequently    |
-| Fear & Greed    | 5 minutes  | Daily updates         |
-| Categories      | 1 hour     | Rarely changes        |
-| Exchanges       | 5 minutes  | Volume updates        |
-
-### Performance Features
-
-- **Edge Runtime** — API routes run on the edge for low latency
-- **Request Deduplication** — Multiple simultaneous requests share one API call
-- **Stale-While-Revalidate** — Show cached data while fetching fresh
-- **Incremental Static Regeneration** — Pages rebuild on-demand
-- **Code Splitting** — Load only what's needed
-
----
-
-## 📁 Project Structure
-
-```
-crypto-data-aggregator/
-├── src/
-│   ├── app/                    # Next.js App Router pages
-│   │   ├── api/                # 100+ API routes
-│   │   │   ├── market/         # Market data endpoints
-│   │   │   ├── v1/             # Free tier API
-│   │   │   ├── v2/             # Premium tier API
-│   │   │   ├── premium/        # Paid features (AI, screener)
-│   │   │   ├── auth/           # OAuth & magic links
-│   │   │   ├── exchanges/      # Exchange sync
-│   │   │   └── webhooks/       # Webhook management
-│   │   ├── coin/[coinId]/      # Coin detail pages
-│   │   ├── compare/            # Coin comparison
-│   │   ├── correlation/        # Correlation matrix
-│   │   ├── defi/               # DeFi dashboard
-│   │   ├── derivatives/        # Derivatives dashboard
-│   │   ├── gas/                # Gas tracker
-│   │   ├── heatmap/            # Market heatmap
-│   │   ├── liquidations/       # Liquidation feed
-│   │   ├── markets/            # Market listings
-│   │   ├── portfolio/          # Portfolio tracker
-│   │   ├── screener/           # Advanced screener
-│   │   ├── sentiment/          # Sentiment analysis
-│   │   ├── volatility/         # Volatility analysis
-│   │   └── watchlist/          # User watchlist
-│   ├── components/             # 100+ React components
-│   │   ├── portfolio/          # Portfolio components
-│   │   ├── watchlist/          # Watchlist components
-│   │   ├── alerts/             # Alert components
-│   │   ├── auth/               # Auth UI components
-│   │   └── ...                 # Shared components
-│   └── lib/                    # 70+ utility modules
-│       ├── market-data.ts      # CoinGecko API client
-│       ├── defillama.ts        # DeFiLlama client
-│       ├── cache.ts            # Memory caching layer
-│       ├── storage.ts          # Redis/memory storage
-│       ├── auth.ts             # Authentication logic
-│       ├── email.ts            # Resend email service
-│       ├── exchange-sync.ts    # Exchange API integrations
-│       ├── ai-providers.ts     # OpenAI/Anthropic/Groq
-│       └── x402.ts             # x402 micropayments
-├── sdk/                        # Official SDKs
-│   ├── python/                 # Python SDK
-│   ├── typescript/             # TypeScript SDK
-│   ├── react/                  # React hooks & components
-│   ├── go/                     # Go SDK
-│   ├── php/                    # PHP SDK
-│   └── javascript/             # Browser/Node.js SDK
-├── cli/                        # Command line tool
-├── mcp/                        # MCP server for AI agents
-├── extension/                  # Chrome browser extension
-├── raycast/                    # Raycast extension
-├── widget/                     # Embeddable widgets
-├── examples/                   # Integration examples
-├── chatgpt/                    # ChatGPT plugin
-├── docs/                       # Documentation
-├── public/                     # Static assets & PWA files
-└── scripts/                    # Build & setup scripts
-```
-
----
-
-## 📚 Documentation
-
-| Document                                     | Description                                   |
-| -------------------------------------------- | --------------------------------------------- |
-| [Documentation Index](docs/README.md)        | Full documentation overview                   |
-| [API Reference](docs/API.md)                 | Complete endpoint documentation with examples |
-| [Architecture](docs/ARCHITECTURE.md)         | System design, data flow & caching strategy   |
-| [Tech Stack](docs/TECH_STACK.md)             | Technologies, libraries & tools               |
-| [Components](docs/COMPONENTS.md)             | UI component library & usage                  |
-| [Data Sources](docs/DATA_SOURCES.md)         | External APIs & caching strategies            |
-| [Development](docs/DEVELOPMENT.md)           | Local setup, debugging & workflow             |
-| [Testing](docs/TESTING.md)                   | Vitest setup, mocking & coverage              |
-| [Deployment](docs/DEPLOYMENT.md)             | Vercel, Railway, Docker, self-hosting         |
-| [Performance](docs/PERFORMANCE.md)           | Optimization strategies & monitoring          |
-| [Security](docs/SECURITY.md)                 | Security practices & hardening                |
-| [Authentication](docs/AUTHENTICATION.md)     | OAuth, magic links & session management       |
-| [PWA Guide](docs/PWA.md)                     | Progressive Web App features                  |
-| [x402 Integration](docs/X402_INTEGRATION.md) | Micropayments & API monetization              |
-| [AI Agents](docs/AI_AGENTS.md)               | MCP server & AI integrations                  |
-| [Troubleshooting](docs/TROUBLESHOOTING.md)   | Common issues & solutions                     |
-| [Changelog](docs/CHANGELOG.md)               | Version history & upgrades                    |
-
-### Integration Examples
-
-| Example                            | Description                          |
-| ---------------------------------- | ------------------------------------ |
-| [Discord Bot](examples/discord-bot.js)      | Discord bot for crypto updates       |
-| [Slack Bot](examples/slack-bot.js)          | Slack integration for news           |
-| [Telegram Bot](examples/telegram-bot.py)    | Telegram bot with Python             |
-| [Telegram Digest](examples/telegram-digest.py) | Daily digest bot                    |
-| [LangChain Tool](examples/langchain-tool.py)| LangChain integration for AI agents  |
-| [x402 Payment](examples/x402-payment.py)    | x402 micropayment example            |
-| [Real-time Stream](examples/realtime-stream.js) | WebSocket streaming client       |
-| [API Key Usage](examples/api-key-usage.js)  | API key authentication example       |
-
----
-
-## 🧪 Development
-
-```bash
-# Install dependencies
-npm install
-
-# Start development server
-npm run dev
-
-# Run tests
-npm test
-
-# Run tests with UI
-npm run test:ui
-
-# Type checking
-npm run typecheck
-
-# Linting
-npm run lint
-
-# Format code
-npm run format
-
-# Run all checks
-npm run check-all
-```
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
-
-```bash
-# Fork the repository
-# Create a feature branch
-git checkout -b feature/amazing-feature
-
-# Commit changes
-git commit -m 'Add amazing feature'
-
-# Push to branch
-git push origin feature/amazing-feature
-
-# Open a Pull Request
-```
-
----
-
-## 📄 License
-
-MIT License — See [LICENSE](LICENSE) for details.
-
----
-
-<p align="center">
-  <b>Stop paying for crypto data APIs.</b><br>
-  <sub>Made with 💜 for the community</sub>
-</p>
-
-<p align="center">
-  <br>
-  ⭐ <b>Found this useful? Give it a star!</b> ⭐<br>
-  <sub>It helps others discover this project</sub><br><br>
-  <a href="https://github.com/nirholas/crypto-data-aggregator/stargazers">
-    <img src="https://img.shields.io/github/stars/nirholas/crypto-data-aggregator?style=social" alt="Star on GitHub">
-  </a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/nirholas/crypto-data-aggregator/stargazers">⭐ Star</a> •
-  <a href="https://github.com/nirholas/crypto-data-aggregator/issues">🐛 Report Bug</a> •
-  <a href="https://github.com/nirholas/crypto-data-aggregator/discussions">💬 Discussions</a>
-</p>
-
-
----
-
-## 🌐 Live HTTP Deployment
-
-**Crypto Data Aggregator** is deployed and accessible over HTTP via [MCP Streamable HTTP](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#streamable-http) transport — no local installation required.
-
-**Endpoint:**
-```
-https://modelcontextprotocol.name/mcp/crypto-data-aggregator
-```
-
-### Connect from any MCP Client
-
-Add to your MCP client configuration (Claude Desktop, Cursor, SperaxOS, etc.):
+Other MCP clients (Claude Desktop, Cursor and others that support remote servers), add to the client configuration:
 
 ```json
 {
@@ -1228,7 +860,7 @@ Add to your MCP client configuration (Claude Desktop, Cursor, SperaxOS, etc.):
 }
 ```
 
-### Available Tools (10)
+Tools (10):
 
 | Tool | Description |
 |------|-------------|
@@ -1274,18 +906,376 @@ curl -X POST https://modelcontextprotocol.name/mcp/crypto-data-aggregator \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-### Also Available On
+### Local news server (14 tools)
 
-- **This repository**: [github.com/nirholas/crypto-data-aggregator](https://github.com/nirholas/crypto-data-aggregator). The hosted demo and the SperaxOS marketplace listing are offline while hosting is being migrated.
-- **The full MCP catalog**: see [modelcontextprotocol.name](https://modelcontextprotocol.name)
+The [`mcp/`](mcp/) directory contains a separate stdio MCP server for crypto news. It calls this site's API (set `API_BASE` to point it at another deployment).
 
-> Powered by [modelcontextprotocol.name](https://modelcontextprotocol.name) — the open MCP HTTP gateway
+```bash
+cd mcp && npm install
+node index.js          # stdio, for Claude Desktop and similar clients
+node index.js --http   # HTTP/SSE mode
+```
+
+Tools: `get_crypto_news`, `search_crypto_news`, `get_defi_news`, `get_bitcoin_news`, `get_breaking_news`, `get_news_sources`, `get_api_health`, `get_trending_topics`, `get_crypto_stats`, `analyze_news`, `get_archive`, `get_archive_stats`, `find_original_sources`, `get_portfolio_news`.
+
+The full MCP catalog is at [modelcontextprotocol.name](https://modelcontextprotocol.name).
+
+---
+
+## Deployment
+
+### One-Click Deploy
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fnirholas%2Fcrypto-data-aggregator)
+
+### Docker
+
+```bash
+# Build and run
+docker build -t crypto-data-aggregator .
+docker run -p 3000:3000 crypto-data-aggregator
+```
+
+### Production deployment of the hosted site
+
+The hosted app runs on Google Cloud Run and is served through a Cloudflare Worker proxy; the exact command and rollback steps are in [docs/guides/docs-deployment.md](docs/guides/docs-deployment.md). The repository does not use GitHub Actions.
+
+### Manual Deployment
+
+```bash
+# Install dependencies
+npm install
+
+# Build for production
+npm run build
+
+# Start production server
+npm start
+```
+
+---
+
+## Environment Variables
+
+| Variable                   | Required | Description                                                      |
+| -------------------------- | -------- | ---------------------------------------------------------------- |
+| **Authentication**         |          |                                                                  |
+| `AUTH_SECRET`              | Yes*     | Secret for signing session tokens (at least 32 random bytes; `JWT_SECRET` is also read) |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`   | No | Google OAuth                                   |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`   | No | GitHub OAuth                                   |
+| `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` | No | Discord OAuth                                  |
+| `TWITTER_CLIENT_ID` / `TWITTER_CLIENT_SECRET` | No | Twitter OAuth                                  |
+| **Email**                  |          |                                                                  |
+| `RESEND_API_KEY`           | No       | Resend API key for email                                         |
+| **AI providers**           |          |                                                                  |
+| `OPENAI_API_KEY`           | No       | OpenAI                                                           |
+| `ANTHROPIC_API_KEY`        | No       | Anthropic                                                        |
+| `GROQ_API_KEY`             | No       | Groq (needed by `/api/sentiment` and several AI features)        |
+| `OPENROUTER_API_KEY`       | No       | OpenRouter                                                       |
+| **Storage**                |          |                                                                  |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | No | Upstash Redis (memory fallback without it)  |
+| `KV_REST_API_URL` / `KV_REST_API_TOKEN` | No | Key-value store that backs API keys                 |
+| `EXCHANGE_ENCRYPTION_KEY`  | No       | Encrypts exchange credentials for portfolio sync                 |
+| **On-chain**               |          |                                                                  |
+| `ETHERSCAN_API_KEY`        | No       | Etherscan explorer data                                          |
+| `WHALE_ALERT_API_KEY`      | No       | Whale Alert transactions                                         |
+| **x402 payments**          |          |                                                                  |
+| `X402_PAYMENT_ADDRESS`     | No       | Address that receives x402 payments (`X402_PAY_TO_ADDRESS` is also read) |
+| `X402_NETWORK`             | No       | Payment network                                                  |
+| `X402_FACILITATOR_URL`     | No       | Facilitator URL (default `https://x402.org/facilitator`)         |
+| **App**                    |          |                                                                  |
+| `NEXT_PUBLIC_APP_URL`      | No       | Public base URL of the deployment                                |
+
+*Required only if using authentication features. See `.env.example` for the full list.
+
+Create `.env.local` for local development:
+
+```env
+# Required for authentication
+AUTH_SECRET=your-random-secret-key
+
+# Optional: For AI features
+OPENAI_API_KEY=sk-...
+
+# Optional: For email notifications
+RESEND_API_KEY=re_...
+
+# Optional: For Redis caching
+UPSTASH_REDIS_REST_URL=https://...
+UPSTASH_REDIS_REST_TOKEN=...
+```
+
+> **Note:** The web app and the open `/api/market/*` endpoints run without any keys. Keys are only needed for authentication, AI features, email and the v1/v2 API key system.
+
+---
+
+## Tech Stack
+
+| Layer             | Technology                                                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| **Framework**     | [Next.js 16](https://nextjs.org/) with App Router                                                                         |
+| **Language**      | [TypeScript 5](https://www.typescriptlang.org/)                                                                           |
+| **Styling**       | [Tailwind CSS 4](https://tailwindcss.com/)                                                                                |
+| **Data Fetching** | [SWR](https://swr.vercel.app/) with stale-while-revalidate                                                                |
+| **Charts**        | [Recharts](https://recharts.org/)                                                                                         |
+| **Animations**    | [Framer Motion](https://www.framer.com/motion/)                                                                           |
+| **Icons**         | [Lucide React](https://lucide.dev/) + [Heroicons](https://heroicons.com/)                                                 |
+| **Testing**       | [Vitest](https://vitest.dev/) + Testing Library (Playwright specs live in `e2e/`)                                         |
+| **i18n**          | [next-intl](https://next-intl-docs.vercel.app/) with 18 languages                                                         |
+| **Auth**          | Custom session auth (`src/lib/auth.ts`, JWT via jose) with OAuth and magic links                                          |
+| **Email**         | [Resend](https://resend.com/) for transactional email                                                                     |
+| **Storage**       | [Upstash Redis](https://upstash.com/) with memory fallback                                                                |
+| **APIs**          | [CoinGecko](https://www.coingecko.com/) • [DeFiLlama](https://defillama.com/) • [Alternative.me](https://alternative.me/) • [Whale Alert](https://whale-alert.io/) |
+
+### Supported Languages
+
+English • Español • Français • Deutsch • Italiano • Português • Nederlands • Polski • Русский • Türkçe • العربية • 日本語 • 한국어 • 简体中文 • 繁體中文 • Tiếng Việt • ไทย • Indonesia
+
+---
+
+## Caching & Performance
+
+Multi-layer caching strategy for optimal performance and API efficiency.
+
+### Caching Layers
+
+| Layer             | TTL          | Purpose                            |
+| ----------------- | ------------ | ---------------------------------- |
+| **Memory Cache**  | 30s-5min     | Server-side request deduplication  |
+| **SWR Cache**     | Configurable | Client-side stale-while-revalidate |
+| **ISR**           | 60s          | Incremental Static Regeneration    |
+| **Browser Cache** | Varies       | HTTP cache headers                 |
+
+### Cache TTL by Data Type
+
+| Data Type       | TTL        | Reason                |
+| --------------- | ---------- | --------------------- |
+| Coin Prices     | 30 seconds | Real-time market data |
+| Coin List       | 5 minutes  | Rarely changes        |
+| Historical Data | 10 minutes | Immutable past data   |
+| DeFi TVL        | 2 minutes  | Updates frequently    |
+| Fear & Greed    | 5 minutes  | Daily updates         |
+| Categories      | 1 hour     | Rarely changes        |
+| Exchanges       | 5 minutes  | Volume updates        |
+
+### Performance Features
+
+- **Request Deduplication**: Multiple simultaneous requests share one API call
+- **Stale-While-Revalidate**: Show cached data while fetching fresh
+- **Incremental Static Regeneration**: Pages rebuild on-demand
+- **Code Splitting**: Load only what's needed
+
+---
+
+## Project Structure
+
+```
+crypto-data-aggregator/
+├── src/
+│   ├── app/                    # Next.js App Router pages
+│   │   ├── api/                # 140+ route handlers
+│   │   │   ├── market/         # Market data endpoints
+│   │   │   ├── v1/             # v1 API (deprecated, API key)
+│   │   │   ├── v2/             # v2 API (API key)
+│   │   │   ├── premium/        # Key or x402 features (AI, whales, screeners)
+│   │   │   ├── auth/           # OAuth & magic links
+│   │   │   ├── exchanges/      # Exchange sync
+│   │   │   └── webhooks/       # Webhook management
+│   │   ├── coin/[coinId]/      # Coin detail pages
+│   │   ├── compare/            # Coin comparison
+│   │   ├── correlation/        # Correlation matrix
+│   │   ├── defi/               # DeFi dashboard
+│   │   ├── gas/                # Gas tracker
+│   │   ├── heatmap/            # Market heatmap
+│   │   ├── liquidations/       # Liquidation feed
+│   │   ├── markets/            # Market listings
+│   │   ├── portfolio/          # Portfolio tracker
+│   │   ├── screener/           # Advanced screener
+│   │   ├── sentiment/          # Sentiment analysis
+│   │   ├── volatility/         # Volatility analysis
+│   │   └── watchlist/          # User watchlist
+│   ├── components/             # 100+ React components
+│   │   ├── portfolio/          # Portfolio components
+│   │   ├── watchlist/          # Watchlist components
+│   │   ├── alerts/             # Alert components
+│   │   ├── auth/               # Auth UI components
+│   │   └── ...                 # Shared components
+│   └── lib/                    # 70+ utility modules
+│       ├── market-data.ts      # CoinGecko API client
+│       ├── cache.ts            # Memory caching layer
+│       ├── storage.ts          # Redis/memory storage
+│       ├── auth.ts             # Authentication logic
+│       ├── email.ts            # Resend email service
+│       ├── exchange-sync.ts    # Exchange API integrations
+│       └── x402.ts             # x402 micropayments
+├── sdk/                        # Official SDKs
+│   ├── python/                 # Python SDK
+│   ├── typescript/             # TypeScript SDK
+│   ├── react/                  # React hooks & components
+│   ├── go/                     # Go SDK
+│   ├── php/                    # PHP SDK
+│   └── javascript/             # Browser/Node.js SDK
+├── cli/                        # Command line tool
+├── mcp/                        # MCP server for AI agents
+├── extension/                  # Chrome browser extension
+├── raycast/                    # Raycast extension
+├── widget/                     # Embeddable widgets
+├── examples/                   # Integration examples
+├── chatgpt/                    # ChatGPT plugin
+├── docs/                       # Documentation
+├── public/                     # Static assets & PWA files
+└── scripts/                    # Build & setup scripts
+```
+
+---
+
+## Documentation
+
+| Document                                     | Description                                   |
+| -------------------------------------------- | --------------------------------------------- |
+| [Documentation Index](docs/README.md)        | Full documentation overview                   |
+| [API Reference](docs/API.md)                 | Complete endpoint documentation with examples |
+| [Architecture](docs/ARCHITECTURE.md)         | System design, data flow & caching strategy   |
+| [Tech Stack](docs/TECH_STACK.md)             | Technologies, libraries & tools               |
+| [Components](docs/COMPONENTS.md)             | UI component library & usage                  |
+| [Data Sources](docs/DATA_SOURCES.md)         | External APIs & caching strategies            |
+| [Development](docs/DEVELOPMENT.md)           | Local setup, debugging & workflow             |
+| [Testing](docs/TESTING.md)                   | Vitest setup, mocking & coverage              |
+| [Deployment](docs/DEPLOYMENT.md)             | Vercel, Railway, Docker, self-hosting         |
+| [Performance](docs/PERFORMANCE.md)           | Optimization strategies & monitoring          |
+| [Security](docs/SECURITY.md)                 | Security practices & hardening                |
+| [Authentication](docs/AUTHENTICATION.md)     | OAuth, magic links & session management       |
+| [PWA Guide](docs/PWA.md)                     | Progressive Web App features                  |
+| [x402 Integration](docs/X402_INTEGRATION.md) | Micropayments & API monetization              |
+| [AI Agents](docs/AI_AGENTS.md)               | MCP server & AI integrations                  |
+| [Troubleshooting](docs/TROUBLESHOOTING.md)   | Common issues & solutions                     |
+| [Changelog](docs/CHANGELOG.md)               | Version history & upgrades                    |
+
+### Integration Examples
+
+| Example                            | Description                          |
+| ---------------------------------- | ------------------------------------ |
+| [Discord Bot](examples/discord-bot.js)      | Discord bot for crypto updates       |
+| [Slack Bot](examples/slack-bot.js)          | Slack integration for news           |
+| [Telegram Bot](examples/telegram-bot.py)    | Telegram bot with Python             |
+| [Telegram Digest](examples/telegram-digest.py) | Daily digest bot                    |
+| [LangChain Tool](examples/langchain-tool.py)| LangChain integration for AI agents  |
+| [x402 Payment](examples/x402-payment.py)    | x402 micropayment example            |
+| [Real-time Stream](examples/realtime-stream.js) | WebSocket streaming client       |
+| [API Key Usage](examples/api-key-usage.js)  | API key authentication example       |
+
+---
+
+## Development
+
+```bash
+# Install dependencies
+npm install
+
+# Start development server
+npm run dev
+
+# Run tests once
+npm run test:run
+
+# Run tests with UI
+npm run test:ui
+
+# Type checking
+npm run typecheck
+
+# Linting
+npm run lint
+
+# Format code
+npm run format
+
+# Run all checks
+npm run check-all
+```
+
+---
+
+## Contributing
+
+Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+
+```bash
+# Fork the repository
+# Create a feature branch
+git checkout -b feature/amazing-feature
+
+# Commit changes
+git commit -m 'Add amazing feature'
+
+# Push to branch
+git push origin feature/amazing-feature
+
+# Open a Pull Request
+```
+
+---
+
+## FAQ
+
+**What is Crypto Data Aggregator?**
+A Next.js web app and REST API that shows real-time cryptocurrency prices, DeFi analytics, crypto news, sentiment, portfolio tracking and price alerts, with MCP servers for AI agents. The hosted app is at https://crypto-data-aggregator.modelcontextprotocol.name.
+
+**Is it free?**
+Browsing the web app and the `/api/market/*` endpoints needs no account or key. The `/api/v1` and `/api/v2` endpoints need an API key; the free tier is 100 requests per day and 10 per minute. Pro is $29 per month and Enterprise is $99 per month (see [Access and pricing](#access-and-pricing)).
+
+**Do I need an API key?**
+Only for `/api/v1/*` and `/api/v2/*` (except `/api/v2`, `/api/v2/health`, `/api/v2/openapi.json` and the GraphQL schema). Get a free key with `POST /api/register`. `/api/premium/*` accepts an API key or an x402 payment.
+
+**Can AI agents pay per request?**
+Yes. `/api/premium/*` supports the x402 protocol with USDC on Base, from $0.001 per request. See [AI agents and x402](#ai-agents-and-x402).
+
+**How do I add the MCP server to Claude Code?**
+Run `claude mcp add --transport http crypto-data-aggregator https://modelcontextprotocol.name/mcp/crypto-data-aggregator`. See [MCP servers](#mcp-servers) for other clients and for the local news server.
+
+**Where does the data come from?**
+Mainly CoinGecko, DeFiLlama and Alternative.me, plus the other sources listed in [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md). Because upstream providers rate limit anonymous traffic, some live endpoints can return empty data or an upstream error during busy periods.
+
+**Can I self-host it?**
+Yes, for evaluation and development: `npm install && npm run dev` (Node.js 22.20+ or 24.5+), or the included `Dockerfile`. See [Deployment](#deployment) and the [license](#license).
+
+**Which languages does the UI support?**
+18 locales, selectable under `/{locale}` routes.
+
+**What license is it under?**
+Proprietary, all rights reserved. See [LICENSE](LICENSE).
+
+---
+
+## License
+
+The source code is proprietary and all rights reserved; see [LICENSE](LICENSE) for the terms. It is not released under an open-source license. The hosted site and API are available under the access rules above.
+
+---
+
+<p align="center">
+  <br>
+  ⭐ <b>Found this useful? Give it a star!</b> ⭐<br>
+  <sub>It helps others discover this project</sub><br><br>
+  <a href="https://github.com/nirholas/crypto-data-aggregator/stargazers">
+    <img src="https://img.shields.io/github/stars/nirholas/crypto-data-aggregator?style=social" alt="Star on GitHub">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/nirholas/crypto-data-aggregator/stargazers">⭐ Star</a> •
+  <a href="https://github.com/nirholas/crypto-data-aggregator/issues">🐛 Report Bug</a> •
+  <a href="https://github.com/nirholas/crypto-data-aggregator/discussions">💬 Discussions</a>
+</p>
+
+
+---
 
 ## Star History
 
 [![Star History Chart](https://api.star-history.com/svg?repos=nirholas/crypto-data-aggregator&type=Date)](https://star-history.com/#nirholas/crypto-data-aggregator&Date)
 
-## Documentation
+## Live app and docs site
 
 Live app: **https://crypto-data-aggregator.modelcontextprotocol.name** · Full documentation site: **https://crypto-data-aggregator-docs.modelcontextprotocol.name/** (deployment steps in [docs/guides/docs-deployment.md](docs/guides/docs-deployment.md)).
 
