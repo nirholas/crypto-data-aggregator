@@ -10,7 +10,7 @@
  */
 
 import { COINGECKO_PUBLIC_BASE, coingeckoAuthorize, coingeckoRequestConfig } from './coingecko';
-import { upstreamJson } from './upstream-fetch';
+import { isUpstreamUnavailableError, upstreamFetch, upstreamJson } from './upstream-fetch';
 
 const COINGECKO_BASE = COINGECKO_PUBLIC_BASE;
 const DEFILLAMA_BASE = 'https://api.llama.fi';
@@ -775,9 +775,17 @@ export class MarketDataError extends Error {
 }
 
 /**
- * Fetch with timeout, rate limiting, and error handling
+ * Fetch from CoinGecko with a timeout, a request budget and bounded retries.
+ *
+ * The retry policy lives in `upstreamFetch`: a short `Retry-After` is waited
+ * out, a long one fails at once, 5xx and network failures are retried with
+ * backoff, and every give-up is a typed error. This wrapper adds the request
+ * budget and reports the failure as a `MarketDataError`, so pages and routes
+ * keep one error type to handle. A 4xx other than 429 is returned to the
+ * caller, because it is an answer (an unknown coin) and not an outage.
+ *
  * @param url - URL to fetch
- * @param timeout - Timeout in milliseconds
+ * @param timeout - Per-attempt timeout in milliseconds
  * @param revalidate - Next.js fetch cache window in seconds
  * @returns Response object
  */
@@ -797,39 +805,29 @@ async function fetchWithTimeout(
   }
 
   const auth = coingeckoAuthorize(url);
-
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeout);
+  recordRequest();
 
   try {
-    recordRequest();
-
-    const response = await fetch(auth.url, {
-      signal: controller.signal,
+    return await upstreamFetch(auth.url, {
+      timeoutMs: timeout,
       headers: {
         Accept: 'application/json',
         'User-Agent': 'CryptoDataAggregator/1.0',
         ...auth.headers,
       },
       next: { revalidate },
-    });
-
-    // Handle rate limiting from API
-    if (response.status === 429) {
-      const retryAfterHeader = response.headers.get('retry-after') || undefined;
-      handleRateLimitError(retryAfterHeader);
-      const parsed = retryAfterHeader ? parseInt(retryAfterHeader, 10) : NaN;
-      throw new MarketDataError(
-        'Rate limited by CoinGecko API',
-        429,
-        true,
-        Number.isFinite(parsed) && parsed > 0 ? parsed : 60
-      );
+    } as RequestInit);
+  } catch (error) {
+    if (!isUpstreamUnavailableError(error)) throw error;
+    if (error.isRateLimited) {
+      handleRateLimitError(error.retryAfter === undefined ? undefined : String(error.retryAfter));
     }
-
-    return response;
-  } finally {
-    clearTimeout(timeoutId);
+    throw new MarketDataError(
+      error.isRateLimited ? 'Rate limited by CoinGecko API' : error.message,
+      error.statusCode,
+      error.isRateLimited,
+      error.retryAfter
+    );
   }
 }
 

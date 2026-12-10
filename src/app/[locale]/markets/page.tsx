@@ -70,7 +70,11 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-export const revalidate = 60; // Revalidate every minute
+// Live market data. Prerendering at build time would tie the build to the data
+// provider's rate limit, so this page renders per request. The market data
+// client keeps its own cache and Next's fetch cache still applies, so upstream
+// calls stay bounded.
+export const dynamic = 'force-dynamic';
 
 // Define valid sort fields
 const VALID_SORT_FIELDS: SortField[] = [

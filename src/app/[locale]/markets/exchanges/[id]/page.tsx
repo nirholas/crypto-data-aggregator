@@ -15,18 +15,11 @@ import { upstreamStatus } from '@/lib/market-route-errors';
 
 export const revalidate = 300;
 
-/**
- * Generate static params for all locale + exchange combinations
- */
-export async function generateStaticParams() {
-  const exchanges = await getExchanges(50, 1);
-  
-  return locales.flatMap((locale) =>
-    exchanges.map((exchange) => ({
-      locale,
-      id: exchange.id,
-    }))
-  );
+// Live market data. Prerendering at build time would tie the build to the data
+// provider's rate limit, so no path is generated at build: each page renders on
+// its first request and ISR keeps it fresh.
+export function generateStaticParams() {
+  return [];
 }
 
 interface Ticker {

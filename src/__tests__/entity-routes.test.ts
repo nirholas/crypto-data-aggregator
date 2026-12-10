@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
@@ -132,14 +134,20 @@ describe('proxy on entity routes', () => {
     expect(coingeckoGet).not.toHaveBeenCalled();
   });
 
-  it('keeps the category list equal to the ids both category pages serve', async () => {
-    for (const mod of [
-      '@/app/markets/categories/[id]/page',
-      '@/app/[locale]/markets/categories/[id]/page',
+  it('keeps the category list equal to the ids both category pages serve', () => {
+    // The pages generate no path at build (live data), so the ids they serve
+    // are the keys of their CATEGORY_META tables.
+    for (const file of [
+      'src/app/markets/categories/[id]/page.tsx',
+      'src/app/[locale]/markets/categories/[id]/page.tsx',
     ]) {
-      const page = await import(/* @vite-ignore */ mod);
-      const ids = (page.generateStaticParams() as { id: string }[]).map((p) => p.id).sort();
-      expect(ids, mod).toEqual([...MARKET_CATEGORY_IDS].sort());
+      const src = readFileSync(join(process.cwd(), file), 'utf8');
+      const table = src.slice(src.indexOf('const CATEGORY_META'));
+      const body = table.slice(0, table.indexOf('\n};'));
+      const ids = [...body.matchAll(/^ {2}(?:'([\w-]+)'|([\w-]+)): \{/gm)]
+        .map((m) => m[1] ?? m[2])
+        .sort();
+      expect(ids, file).toEqual([...MARKET_CATEGORY_IDS].sort());
     }
   });
 

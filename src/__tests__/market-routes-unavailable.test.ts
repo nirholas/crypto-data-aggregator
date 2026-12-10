@@ -182,7 +182,7 @@ describe('last good data', () => {
 
       vi.advanceTimersByTime(3 * 60 * 60 * 1000);
       answer = serverError;
-      const res = await call(route, c);
+      const [res] = await Promise.all([call(route, c), vi.advanceTimersByTimeAsync(10_000)]);
 
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual([{ id: 'defi', name: 'DeFi' }]);

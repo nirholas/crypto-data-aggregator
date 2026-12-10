@@ -35,6 +35,12 @@ type Props = {
   params: Promise<{ locale: string }>;
 };
 
+// Live market data. Prerendering at build time would tie the build to the data
+// provider's rate limit, so this page renders per request. The market data
+// client keeps its own cache and Next's fetch cache still applies, so upstream
+// calls stay bounded.
+export const dynamic = 'force-dynamic';
+
 export default async function ScreenerPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);

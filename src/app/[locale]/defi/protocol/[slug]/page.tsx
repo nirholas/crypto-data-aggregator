@@ -48,18 +48,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export const revalidate = 300; // Revalidate every 5 minutes
 
-/**
- * Generate static params for all locale + protocol combinations
- */
-export async function generateStaticParams() {
-  const protocols = await getTopProtocols(50);
-  
-  return locales.flatMap((locale) =>
-    protocols.map((protocol) => ({
-      locale,
-      slug: protocol.slug || protocol.name.toLowerCase().replace(/\s+/g, '-'),
-    }))
-  );
+// Live market data. Prerendering at build time would tie the build to the data
+// provider's rate limit, so no path is generated at build: each page renders on
+// its first request and ISR keeps it fresh.
+export function generateStaticParams() {
+  return [];
 }
 
 export default async function ProtocolPage({ params }: Props) {

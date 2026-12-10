@@ -47,18 +47,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export const revalidate = 300; // Revalidate every 5 minutes
 
-/**
- * Generate static params for all locale + chain combinations
- */
-export async function generateStaticParams() {
-  const chains = await getTopChains(30);
-  
-  return locales.flatMap((locale) =>
-    chains.map((chain) => ({
-      locale,
-      slug: chain.gecko_id || chain.name.toLowerCase().replace(/\s+/g, '-'),
-    }))
-  );
+// Live market data. Prerendering at build time would tie the build to the data
+// provider's rate limit, so no path is generated at build: each page renders on
+// its first request and ISR keeps it fresh.
+export function generateStaticParams() {
+  return [];
 }
 
 export default async function ChainPage({ params }: Props) {

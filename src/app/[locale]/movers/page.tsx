@@ -14,7 +14,11 @@ export const metadata: Metadata = {
   description: 'Real-time crypto price movers. See which coins are pumping and dumping in the last 24 hours.',
 };
 
-export const revalidate = 60;
+// Live market data. Prerendering at build time would tie the build to the data
+// provider's rate limit, so this page renders per request. The market data
+// client keeps its own cache and Next's fetch cache still applies, so upstream
+// calls stay bounded.
+export const dynamic = 'force-dynamic';
 
 export default async function MoversPage() {
   const coins = await getTopCoins(100, { strict: true });

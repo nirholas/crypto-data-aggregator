@@ -974,6 +974,7 @@ npm start
 | **Market data**            |          |                                                                  |
 | `COINGECKO_API_KEY`        | No       | CoinGecko Demo plan key, sent as `x-cg-demo-api-key` to `api.coingecko.com`. Strongly recommended: anonymous requests are rate limited |
 | `COINGECKO_PRO_API_KEY`    | No       | CoinGecko paid plan key, sent as `x-cg-pro-api-key` to `pro-api.coingecko.com`. Wins over the demo key |
+| `COINGECKO_API_BASE_URL`   | No       | Send CoinGecko requests to this base URL (for example `https://host/api/v3`) instead of the public or pro host. Used to point a build at a proxy or a local test server |
 | **Email**                  |          |                                                                  |
 | `RESEND_API_KEY`           | No       | Resend API key for email                                         |
 | **AI providers**           |          |                                                                  |

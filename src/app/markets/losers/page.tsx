@@ -15,7 +15,11 @@ export const metadata: Metadata = {
   description: 'Cryptocurrencies with the highest price losses in the last 24 hours.',
 };
 
-export const revalidate = 60;
+// Live market data. Prerendering at build time would tie the build to the data
+// provider's rate limit, so this page renders per request. The market data
+// client keeps its own cache and Next's fetch cache still applies, so upstream
+// calls stay bounded.
+export const dynamic = 'force-dynamic';
 
 export default async function LosersPage() {
   const coins = await getTopCoins(250, { strict: true });

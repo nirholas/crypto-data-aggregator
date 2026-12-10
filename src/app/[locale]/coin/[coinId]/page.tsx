@@ -118,8 +118,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-// Revalidate every 60 seconds
-export const revalidate = 60;
+// Live market data, and the page reads searchParams, so it renders per request.
+// Prerendering at build time would tie the build to the data provider's rate
+// limit. The market data client keeps its own cache and Next's fetch cache still
+// applies, so upstream calls stay bounded.
+export const dynamic = 'force-dynamic';
 
 // Define coin data interface for type safety
 interface CoinData {
@@ -331,11 +334,4 @@ export default async function CoinPage({ params, searchParams }: Props) {
       </div>
     </>
   );
-}
-
-// Generate static paths for popular coins
-export async function generateStaticParams() {
-  return Object.keys(coinMeta).map((coinId) => ({
-    coinId,
-  }));
 }

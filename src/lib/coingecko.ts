@@ -12,6 +12,11 @@
  * With neither set the request is keyless on the public host. If both are
  * set, the pro key wins. See https://docs.coingecko.com/reference/authentication.
  *
+ * - `COINGECKO_API_BASE_URL`: send every request to this API root instead
+ *   (a caching proxy, a self-hosted gateway, or a local server that answers a
+ *   fixed status so rate-limit handling can be exercised end to end). Any key
+ *   that is configured is still sent, so point it only at a host you control.
+ *
  * The environment is read on every call so the module works in the Edge
  * runtime and in tests that change the environment.
  */
@@ -29,15 +34,16 @@ type EnvLike = Record<string, string | undefined>;
 export function coingeckoRequestConfig(
   env: EnvLike = typeof process !== 'undefined' ? process.env : {}
 ): CoinGeckoRequestConfig {
+  const override = env.COINGECKO_API_BASE_URL?.trim().replace(/\/+$/, '');
   const proKey = env.COINGECKO_PRO_API_KEY?.trim();
   if (proKey) {
-    return { base: COINGECKO_PRO_BASE, headers: { 'x-cg-pro-api-key': proKey } };
+    return { base: override || COINGECKO_PRO_BASE, headers: { 'x-cg-pro-api-key': proKey } };
   }
   const demoKey = env.COINGECKO_API_KEY?.trim();
   if (demoKey) {
-    return { base: COINGECKO_PUBLIC_BASE, headers: { 'x-cg-demo-api-key': demoKey } };
+    return { base: override || COINGECKO_PUBLIC_BASE, headers: { 'x-cg-demo-api-key': demoKey } };
   }
-  return { base: COINGECKO_PUBLIC_BASE, headers: {} };
+  return { base: override || COINGECKO_PUBLIC_BASE, headers: {} };
 }
 
 /**

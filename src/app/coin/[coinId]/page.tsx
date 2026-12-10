@@ -109,31 +109,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-// ISR: Cache static page content for 1 hour (prices update via WebSocket)
-// The page shell with descriptions, links, etc. rarely changes
-export const revalidate = 3600;
-
-// Allow dynamic coin pages (not just pre-generated ones)
-export const dynamicParams = true;
-
-// Pre-generate top coins at build time to avoid rate limits
-export async function generateStaticParams() {
-  // Only pre-generate a small set of popular coins to stay within rate limits
-  const popularCoins = [
-    'bitcoin',
-    'ethereum',
-    'solana',
-    'binancecoin',
-    'ripple',
-    'cardano',
-    'dogecoin',
-    'polkadot',
-    'avalanche-2',
-    'chainlink',
-  ];
-
-  return popularCoins.map((coinId) => ({ coinId }));
-}
+// Live market data, and the page reads searchParams, so it renders per request.
+// Prerendering at build time would tie the build to the data provider's rate
+// limit. The market data client keeps its own cache and Next's fetch cache still
+// applies, so upstream calls stay bounded.
+export const dynamic = 'force-dynamic';
 
 // Define coin data interface for type safety
 interface CoinData {

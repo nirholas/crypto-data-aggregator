@@ -119,7 +119,7 @@ describe('upstream rate limiting', () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(jsonResponse(good))
-      .mockResolvedValue(new Response('{}', { status: 429 }));
+      .mockResolvedValue(new Response('{}', { status: 429, headers: { 'retry-after': '60' } }));
     vi.stubGlobal('fetch', fetchMock);
     const { getTopCoins } = await loadMarketData();
     expect(await getTopCoins(7, { strict: true })).toEqual(good);
@@ -129,14 +129,19 @@ describe('upstream rate limiting', () => {
   });
 
   it('does not cache a failed response as an empty list', async () => {
+    vi.useFakeTimers();
     const good = [{ id: 'ethereum' }];
+    // One initial attempt plus the bounded retries all fail, then the upstream recovers.
     const fetchMock = vi
       .fn()
+      .mockResolvedValueOnce(new Response('{}', { status: 500 }))
+      .mockResolvedValueOnce(new Response('{}', { status: 500 }))
       .mockResolvedValueOnce(new Response('{}', { status: 500 }))
       .mockResolvedValue(jsonResponse(good));
     vi.stubGlobal('fetch', fetchMock);
     const { getTopCoins } = await loadMarketData();
-    expect(await getTopCoins(8)).toEqual([]);
+    const [failed] = await Promise.all([getTopCoins(8), vi.advanceTimersByTimeAsync(10_000)]);
+    expect(failed).toEqual([]);
     expect(await getTopCoins(8)).toEqual(good);
   });
 });
@@ -202,6 +207,10 @@ describe('getCoinDetails', () => {
     const { getCoinDetails } = await loadMarketData();
     expect(await getCoinDetails('bitcoin', { strict: true })).toEqual(good);
     vi.setSystemTime(new Date('2026-12-10T11:00:00Z'));
-    expect(await getCoinDetails('bitcoin', { strict: true })).toEqual(good);
+    const [again] = await Promise.all([
+      getCoinDetails('bitcoin', { strict: true }),
+      vi.advanceTimersByTimeAsync(10_000),
+    ]);
+    expect(again).toEqual(good);
   });
 });

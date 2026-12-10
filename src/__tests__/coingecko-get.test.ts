@@ -139,16 +139,26 @@ describe('coingeckoGet', () => {
     expect(error.statusCode).toBe(404);
   });
 
-  it('throws on a 5xx and on a network failure', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(jsonResponse({}, { status: 500 }))
-      .mockRejectedValueOnce(new TypeError('fetch failed'));
+  it('throws a typed error on a persistent 5xx and on a network failure', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+      if (String(url).endsWith('/a')) return jsonResponse({}, { status: 500 });
+      throw new TypeError('fetch failed');
+    });
     vi.stubGlobal('fetch', fetchMock);
-    const { coingeckoGet } = await load();
+    const { coingeckoGet, MarketDataError } = await load();
 
-    expect((await coingeckoGet('a').catch((e) => e)).statusCode).toBe(500);
-    expect((await coingeckoGet('b').catch((e) => e)).statusCode).toBe(502);
+    const [a, b] = await Promise.all([
+      coingeckoGet('a').catch((e) => e),
+      coingeckoGet('b').catch((e) => e),
+      vi.advanceTimersByTimeAsync(10_000),
+    ]);
+
+    expect(a).toBeInstanceOf(MarketDataError);
+    expect(a.statusCode).toBe(500);
+    expect(b).toBeInstanceOf(MarketDataError);
+    expect(b.statusCode).toBeUndefined();
+    expect(b.message).toContain('could not be reached');
   });
 
   it('allows 25 requests a minute without a key and many more with one', async () => {
@@ -172,7 +182,9 @@ describe('coingeckoGet', () => {
       .fn()
       .mockImplementationOnce(async () => jsonResponse({ ok: 1 }))
       .mockImplementationOnce(async () => jsonResponse({ ok: 2 }))
-      .mockImplementationOnce(async () => jsonResponse({}, { status: 429 }));
+      .mockImplementationOnce(async () =>
+        jsonResponse({}, { status: 429, headers: { 'retry-after': '60' } })
+      );
     vi.stubGlobal('fetch', fetchMock);
     const { coingeckoGet } = await load();
 

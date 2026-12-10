@@ -106,8 +106,13 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
   };
 }
 
+export const revalidate = 60;
+
+// Live market data. Prerendering at build time would tie the build to the data
+// provider's rate limit, so no path is generated at build: each page renders on
+// its first request and ISR keeps it fresh.
 export function generateStaticParams() {
-  return Object.keys(CATEGORY_META).map((id) => ({ id }));
+  return [];
 }
 
 export default async function CategoryDetailPage({ params }: CategoryPageProps) {

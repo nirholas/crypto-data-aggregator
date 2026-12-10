@@ -21,7 +21,11 @@ import { Link } from '@/i18n/navigation';
 import { getHomeAlternates } from '@/components/AlternateLinks';
 import type { Metadata } from 'next';
 
-export const revalidate = 60; // Revalidate every minute for fresher content
+// Live market data. Prerendering at build time would tie the build to the data
+// provider's rate limit, so this page renders per request. The market data
+// client keeps its own cache and Next's fetch cache still applies, so upstream
+// calls stay bounded.
+export const dynamic = 'force-dynamic';
 
 type Props = {
   params: Promise<{ locale: string }>;

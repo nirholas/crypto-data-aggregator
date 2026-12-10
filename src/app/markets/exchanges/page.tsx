@@ -16,7 +16,11 @@ export const metadata: Metadata = {
   description: 'Browse cryptocurrency exchanges ranked by 24h trading volume and trust score.',
 };
 
-export const revalidate = 300; // 5 minutes
+// Live market data. Prerendering at build time would tie the build to the data
+// provider's rate limit, so this page renders per request. The market data
+// client keeps its own cache and Next's fetch cache still applies, so upstream
+// calls stay bounded.
+export const dynamic = 'force-dynamic';
 
 // Exchange data type
 interface Exchange {

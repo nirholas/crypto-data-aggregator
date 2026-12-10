@@ -14,6 +14,32 @@ import Link from 'next/link';
 
 export default async function MarketStats() {
   const market = await getMarketOverview();
+
+  // getMarketOverview fills `global` with an empty shell when CoinGecko is rate
+  // limited or down. Say so instead of rendering blank figures, because this
+  // card is also rendered into statically generated pages that stay cached.
+  if (!market.global.total_market_cap?.usd) {
+    return (
+      <div
+        className="bg-surface rounded-2xl shadow-card p-6"
+        role="status"
+        data-testid="market-stats-unavailable"
+      >
+        <h3 className="font-bold text-lg text-text-primary mb-2">Market Overview</h3>
+        <p className="text-sm text-text-secondary">
+          Market figures are unavailable right now because the data provider is rate limiting
+          requests or did not answer. They return on the next refresh.
+        </p>
+        <Link
+          href="/markets"
+          className="inline-block mt-3 text-sm font-semibold text-text-primary hover:text-text-secondary transition-colors focus-ring rounded-lg px-3 py-1.5 -ml-3 hover:bg-surface-alt"
+        >
+          Open the markets page
+        </Link>
+      </div>
+    );
+  }
+
   const marketCapChange = market.global.market_cap_change_percentage_24h_usd;
   const isPositive = marketCapChange >= 0;
   const fearGreedValue = market.fearGreed ? Number(market.fearGreed.value) : 50;
