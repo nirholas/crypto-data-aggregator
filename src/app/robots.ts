@@ -5,6 +5,8 @@
 
 import { MetadataRoute } from 'next';
 
+const AGENT_ALLOW = ['/', '/llms.txt', '/llms-full.txt', '/agents.json', '/.well-known/'];
+
 export default function robots(): MetadataRoute.Robots {
   const baseUrl = 'https://crypto-data-aggregator.modelcontextprotocol.name';
 
@@ -19,34 +21,66 @@ export default function robots(): MetadataRoute.Robots {
           '/admin/', // Don't crawl admin (if exists)
         ],
       },
-      // AI Agent Crawlers - Allow full access for discoverability
+      // Search and AI crawlers: allow the public site and the agent-facing files
       {
         userAgent: 'GPTBot',
-        allow: ['/', '/llms.txt', '/llms-full.txt', '/agents.json', '/.well-known/'],
+        allow: AGENT_ALLOW,
+      },
+      {
+        userAgent: 'OAI-SearchBot',
+        allow: AGENT_ALLOW,
       },
       {
         userAgent: 'ChatGPT-User',
-        allow: ['/', '/llms.txt', '/llms-full.txt', '/agents.json', '/.well-known/'],
+        allow: AGENT_ALLOW,
+      },
+      {
+        userAgent: 'ClaudeBot',
+        allow: AGENT_ALLOW,
+      },
+      {
+        userAgent: 'Claude-SearchBot',
+        allow: AGENT_ALLOW,
+      },
+      {
+        userAgent: 'Claude-User',
+        allow: AGENT_ALLOW,
       },
       {
         userAgent: 'Claude-Web',
-        allow: ['/', '/llms.txt', '/llms-full.txt', '/agents.json', '/.well-known/'],
+        allow: AGENT_ALLOW,
       },
       {
         userAgent: 'Anthropic-AI',
-        allow: ['/', '/llms.txt', '/llms-full.txt', '/agents.json', '/.well-known/'],
+        allow: AGENT_ALLOW,
       },
       {
         userAgent: 'Cohere-AI',
-        allow: ['/', '/llms.txt', '/llms-full.txt', '/agents.json', '/.well-known/'],
+        allow: AGENT_ALLOW,
       },
       {
         userAgent: 'PerplexityBot',
-        allow: ['/', '/llms.txt', '/llms-full.txt', '/agents.json', '/.well-known/'],
+        allow: AGENT_ALLOW,
+      },
+      {
+        userAgent: 'Perplexity-User',
+        allow: AGENT_ALLOW,
+      },
+      {
+        userAgent: 'Google-Extended',
+        allow: AGENT_ALLOW,
+      },
+      {
+        userAgent: 'Applebot-Extended',
+        allow: AGENT_ALLOW,
+      },
+      {
+        userAgent: 'CCBot',
+        allow: AGENT_ALLOW,
       },
       {
         userAgent: 'x402-agent',
-        allow: ['/', '/llms.txt', '/llms-full.txt', '/agents.json', '/.well-known/', '/api/'],
+        allow: [...AGENT_ALLOW, '/api/'],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,
