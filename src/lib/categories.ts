@@ -1,9 +1,13 @@
 /**
  * News categories configuration
+ *
+ * Slugs are typed against the ids that have a `/category/<id>` page.
  */
 
+import type { NewsCategoryId } from '@/lib/news-categories';
+
 export interface Category {
-  slug: string;
+  slug: NewsCategoryId;
   name: string;
   icon: string;
   description: string;
@@ -68,7 +72,7 @@ export const categories: Category[] = [
     bgColor: 'bg-cyan-100',
   },
   {
-    slug: 'trading',
+    slug: 'markets',
     name: 'Markets',
     icon: '📈',
     description: 'Market analysis, trading updates, price movements, and exchanges',

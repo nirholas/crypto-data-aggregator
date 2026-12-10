@@ -24,6 +24,7 @@ import { ArticleStructuredData, BreadcrumbStructuredData } from '@/components/St
 import ShareButtons from '@/components/ShareButtons';
 import ArticleReactions from '@/components/ArticleReactions';
 import BookmarkButton from '@/components/BookmarkButton';
+import { newsUrlForLabel } from '@/lib/news-topics';
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -371,7 +372,7 @@ export default async function ArticlePage({ params }: Props) {
                         {article.tags.map((tag) => (
                           <Link
                             key={tag}
-                            href={`/topic/${tag}`}
+                            href={newsUrlForLabel(tag)}
                             className="px-3 py-1 bg-surface text-text-secondary rounded-full text-sm hover:bg-surface-hover transition"
                           >
                             #{tag}

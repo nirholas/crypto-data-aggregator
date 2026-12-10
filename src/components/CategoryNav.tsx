@@ -7,12 +7,13 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import type { NewsCategoryId } from '@/lib/news-categories';
 
 interface CategoryNavProps {
   activeCategory?: string;
 }
 
-const categories = [
+const categories: { slug: NewsCategoryId | ''; label: string; icon: string; color: string }[] = [
   { slug: '', label: 'All News', icon: '📰', color: 'bg-surface-alt' },
   { slug: 'bitcoin', label: 'Bitcoin', icon: '₿', color: 'bg-orange-500/20' },
   { slug: 'ethereum', label: 'Ethereum', icon: 'Ξ', color: 'bg-indigo-500/20' },

@@ -22,6 +22,7 @@ import { resolveTickerCoinIds } from '@/lib/ticker-coins';
 import { ArticleContent } from '@/components/ArticleContent';
 import { RelatedArticles } from '@/components/RelatedArticles';
 import { ArticleStructuredData, BreadcrumbStructuredData } from '@/components/StructuredData';
+import { newsUrlForLabel } from '@/lib/news-topics';
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -343,7 +344,7 @@ export default async function ArticlePage({ params }: Props) {
                         {article.tags.map(tag => (
                           <Link
                             key={tag}
-                            href={`/topic/${tag}`}
+                            href={newsUrlForLabel(tag)}
                             className="px-3 py-1 bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-slate-300 rounded-full text-sm hover:bg-gray-200 dark:hover:bg-slate-600 transition"
                           >
                             #{tag}

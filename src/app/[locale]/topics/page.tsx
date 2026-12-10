@@ -7,35 +7,27 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { NEWS_CATEGORIES, NEWS_CATEGORY_IDS } from '@/lib/news-categories';
+import { NEWS_TOPICS, NEWS_TOPIC_IDS } from '@/lib/news-topics';
 
 export const metadata: Metadata = {
   title: 'Topics',
   description: 'Browse all crypto news topics - Bitcoin ETF, DeFi, NFTs, Regulation, and more.',
 };
 
-const topics = [
-  { slug: 'bitcoin-etf', title: 'Bitcoin ETF', emoji: '📈', description: 'ETF approvals & institutional products' },
-  { slug: 'ethereum-etf', title: 'Ethereum ETF', emoji: '📊', description: 'ETH ETF news & filings' },
-  { slug: 'stablecoin', title: 'Stablecoins', emoji: '💵', description: 'USDT, USDC, DAI & CBDC news' },
-  { slug: 'regulation', title: 'Regulation', emoji: '⚖️', description: 'SEC, laws & compliance' },
-  { slug: 'hack', title: 'Hacks & Security', emoji: '🔓', description: 'Exploits & security incidents' },
-  { slug: 'institutional', title: 'Institutional', emoji: '🏦', description: 'Wall Street & corporate adoption' },
-  { slug: 'layer2', title: 'Layer 2', emoji: '🔗', description: 'Rollups & scaling solutions' },
-  { slug: 'airdrop', title: 'Airdrops', emoji: '🪂', description: 'Token distributions & claims' },
-  { slug: 'mining', title: 'Mining', emoji: '⛏️', description: 'Hashrate, miners & difficulty' },
-  { slug: 'ai', title: 'AI & Crypto', emoji: '🤖', description: 'AI tokens & blockchain AI' },
-  { slug: 'gaming', title: 'Gaming', emoji: '🎮', description: 'GameFi & play-to-earn' },
-  { slug: 'exchange', title: 'Exchanges', emoji: '🏪', description: 'CEX & DEX news' },
-  { slug: 'whale', title: 'Whale Activity', emoji: '🐋', description: 'Large transactions & moves' },
-];
+const topics = NEWS_TOPIC_IDS.map((slug) => ({
+  slug,
+  title: NEWS_TOPICS[slug].label,
+  emoji: NEWS_TOPICS[slug].emoji,
+  description: NEWS_TOPICS[slug].blurb,
+}));
 
-const categories = [
-  { slug: 'bitcoin', title: 'Bitcoin', emoji: '₿', description: 'All Bitcoin news' },
-  { slug: 'ethereum', title: 'Ethereum', emoji: 'Ξ', description: 'All Ethereum news' },
-  { slug: 'defi', title: 'DeFi', emoji: '🏦', description: 'Decentralized finance' },
-  { slug: 'nft', title: 'NFTs', emoji: '🎨', description: 'Non-fungible tokens' },
-  { slug: 'markets', title: 'Markets', emoji: '📈', description: 'Price & trading analysis' },
-];
+const categories = NEWS_CATEGORY_IDS.map((slug) => ({
+  slug,
+  title: NEWS_CATEGORIES[slug].label,
+  emoji: NEWS_CATEGORIES[slug].emoji,
+  description: NEWS_CATEGORIES[slug].blurb,
+}));
 
 export default function TopicsPage() {
   return (

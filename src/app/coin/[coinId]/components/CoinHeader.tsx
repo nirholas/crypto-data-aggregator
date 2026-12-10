@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
+import { newsUrlForLabel } from '@/lib/news-topics';
 
 interface CoinHeaderProps {
   coin: {
@@ -107,7 +108,7 @@ export default function CoinHeader({
                 {displayCategories.map((category) => (
                   <Link
                     key={category}
-                    href={`/category/${encodeURIComponent(category.toLowerCase().replace(/\s+/g, '-'))}`}
+                    href={newsUrlForLabel(category)}
                     className="px-2 py-0.5 bg-surface-alt hover:bg-surface-hover text-text-muted hover:text-text-primary text-xs rounded-md transition-colors"
                   >
                     {category}

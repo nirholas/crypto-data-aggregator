@@ -9,56 +9,17 @@ import Posts from '@/components/Posts';
 import CategoryNav from '@/components/CategoryNav';
 import { getNewsByCategory } from '@/lib/crypto-news';
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { NEWS_CATEGORY_IDS, getNewsCategory } from '@/lib/news-categories';
 
 interface Props {
   params: Promise<{ category: string }>;
 }
 
-const categoryInfo: Record<string, { title: string; description: string; emoji: string }> = {
-  bitcoin: {
-    title: 'Bitcoin News',
-    description: 'Latest Bitcoin news, price analysis, and BTC updates',
-    emoji: '₿',
-  },
-  ethereum: {
-    title: 'Ethereum News', 
-    description: 'Latest Ethereum news, ETH updates, and ecosystem developments',
-    emoji: 'Ξ',
-  },
-  defi: {
-    title: 'DeFi News',
-    description: 'Decentralized finance news, protocols, and yield updates',
-    emoji: '🏦',
-  },
-  nft: {
-    title: 'NFT News',
-    description: 'Non-fungible token news, collections, and marketplace updates',
-    emoji: '🎨',
-  },
-  regulation: {
-    title: 'Crypto Regulation',
-    description: 'Cryptocurrency regulation, policy, and legal news',
-    emoji: '⚖️',
-  },
-  markets: {
-    title: 'Market News',
-    description: 'Cryptocurrency market analysis, trading, and price movements',
-    emoji: '📈',
-  },
-  mining: {
-    title: 'Mining News',
-    description: 'Cryptocurrency mining news, hashrate, and industry updates',
-    emoji: '⛏️',
-  },
-};
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category } = await params;
-  const info = categoryInfo[category] || {
-    title: `${category} News`,
-    description: `Latest ${category} cryptocurrency news`,
-    emoji: '📰',
-  };
+  const info = getNewsCategory(category);
+  if (!info) notFound();
 
   return {
     title: `${info.title} - Free Crypto News`,
@@ -68,13 +29,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export const revalidate = 300; // 5 minutes
 
+// Only the ids in NEWS_CATEGORIES exist. Anything else is a real 404, not a thin page.
+export const dynamicParams = false;
+
 export default async function CategoryPage({ params }: Props) {
   const { category } = await params;
-  const info = categoryInfo[category] || {
-    title: `${category?.charAt(0)?.toUpperCase() || ''}${category?.slice(1) || ''} News`,
-    description: `Latest ${category} news`,
-    emoji: '📰',
-  };
+  const info = getNewsCategory(category);
+  if (!info) notFound();
 
   // Get news filtered by category
   const data = await getNewsByCategory(category, 50);
@@ -117,9 +78,7 @@ export default async function CategoryPage({ params }: Props) {
   );
 }
 
-// Generate static paths for common categories
+// Generate static paths for every defined category
 export async function generateStaticParams() {
-  return Object.keys(categoryInfo).map((category) => ({
-    category,
-  }));
+  return NEWS_CATEGORY_IDS.map((category) => ({ category }));
 }

@@ -7,6 +7,7 @@
 
 import Link from 'next/link';
 import { Flame } from 'lucide-react';
+import { newsUrlForLabel } from '@/lib/news-topics';
 
 interface Topic {
   name: string;
@@ -41,7 +42,7 @@ export default function TrendingTopics({ topics = defaultTopics }: TrendingTopic
         {topics.map((topic, index) => (
           <Link
             key={topic.slug}
-            href={`/topic/${topic.slug}`}
+            href={newsUrlForLabel(topic.slug)}
             className="flex items-center justify-between py-2 px-3 rounded-lg hover:bg-surface-hover transition group"
           >
             <div className="flex items-center gap-3">

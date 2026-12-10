@@ -5,6 +5,8 @@
  */
 
 import { MetadataRoute } from 'next';
+import { NEWS_CATEGORY_IDS } from '@/lib/news-categories';
+import { NEWS_TOPIC_IDS } from '@/lib/news-topics';
 
 const BASE_URL = 'https://crypto-data-aggregator.modelcontextprotocol.name';
 
@@ -36,25 +38,6 @@ const TOP_COINS = [
   'matic-network', 'loopring', 'metis-token', 'boba-network', 'zksync',
   // Gaming & Metaverse
   'illuvium', 'stepn', 'apecoin', 'magic',
-];
-
-// Topics for enhanced SEO
-const TOPICS = [
-  'bitcoin-etf', 'ethereum-etf', 'stablecoin', 'regulation', 'hack',
-  'institutional', 'layer2', 'airdrop', 'mining', 'ai', 'gaming',
-  'exchange', 'whale',
-];
-
-// News categories
-const CATEGORIES = [
-  'bitcoin',
-  'ethereum',
-  'defi',
-  'nft',
-  'regulation',
-  'altcoins',
-  'markets',
-  'technology',
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -251,7 +234,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }));
 
   // Category routes
-  const categoryRoutes: MetadataRoute.Sitemap = CATEGORIES.map((category) => ({
+  const categoryRoutes: MetadataRoute.Sitemap = NEWS_CATEGORY_IDS.map((category) => ({
     url: `${BASE_URL}/category/${category}`,
     lastModified: now,
     changeFrequency: 'hourly' as const,
@@ -259,7 +242,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }));
 
   // Topic routes for enhanced SEO
-  const topicRoutes: MetadataRoute.Sitemap = TOPICS.map((topic) => ({
+  const topicRoutes: MetadataRoute.Sitemap = NEWS_TOPIC_IDS.map((topic) => ({
     url: `${BASE_URL}/topic/${topic}`,
     lastModified: now,
     changeFrequency: 'hourly' as const,

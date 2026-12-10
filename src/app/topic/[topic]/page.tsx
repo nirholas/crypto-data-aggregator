@@ -10,125 +10,28 @@ import { searchNews } from '@/lib/crypto-news';
 import { BreadcrumbStructuredData, NewsListStructuredData } from '@/components/StructuredData';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { NEWS_TOPICS, NEWS_TOPIC_IDS, getNewsTopic } from '@/lib/news-topics';
+import { NEWS_CATEGORIES } from '@/lib/news-categories';
 
 interface Props {
   params: Promise<{ topic: string }>;
 }
 
-// Topic definitions with keywords
-const topicInfo: Record<string, { 
-  title: string; 
-  description: string; 
-  emoji: string; 
-  keywords: string[];
-  relatedTopics: string[];
-}> = {
-  'bitcoin-etf': {
-    title: 'Bitcoin ETF',
-    description: 'Latest news on Bitcoin ETFs, spot ETF approvals, and institutional investment products',
-    emoji: '📈',
-    keywords: ['bitcoin etf', 'spot etf', 'btc etf', 'blackrock', 'fidelity', 'grayscale', 'gbtc', 'ibit'],
-    relatedTopics: ['bitcoin', 'institutional', 'regulation'],
-  },
-  'ethereum-etf': {
-    title: 'Ethereum ETF',
-    description: 'News about Ethereum ETF approvals, filings, and institutional Ethereum products',
-    emoji: '📊',
-    keywords: ['ethereum etf', 'eth etf', 'spot eth'],
-    relatedTopics: ['ethereum', 'institutional', 'regulation'],
-  },
-  stablecoin: {
-    title: 'Stablecoins',
-    description: 'Stablecoin news including USDT, USDC, DAI, regulations, and depegging events',
-    emoji: '💵',
-    keywords: ['stablecoin', 'usdt', 'usdc', 'dai', 'tether', 'circle', 'peg', 'depeg', 'cbdc'],
-    relatedTopics: ['regulation', 'defi'],
-  },
-  regulation: {
-    title: 'Crypto Regulation',
-    description: 'Cryptocurrency regulation news, SEC actions, policy updates, and legal developments',
-    emoji: '⚖️',
-    keywords: ['regulation', 'sec', 'cftc', 'lawsuit', 'legal', 'compliance', 'bill', 'law', 'policy', 'congress', 'senate'],
-    relatedTopics: ['stablecoin', 'institutional'],
-  },
-  hack: {
-    title: 'Crypto Hacks & Security',
-    description: 'Security incidents, exchange hacks, DeFi exploits, and cybersecurity news',
-    emoji: '🔓',
-    keywords: ['hack', 'exploit', 'breach', 'stolen', 'vulnerability', 'security', 'attack', 'drain'],
-    relatedTopics: ['defi', 'exchange'],
-  },
-  institutional: {
-    title: 'Institutional Crypto',
-    description: 'Institutional investment news, corporate Bitcoin adoption, and Wall Street developments',
-    emoji: '🏦',
-    keywords: ['institutional', 'blackrock', 'fidelity', 'jpmorgan', 'goldman', 'morgan stanley', 'corporate', 'treasury', 'microstrategy'],
-    relatedTopics: ['bitcoin-etf', 'regulation'],
-  },
-  layer2: {
-    title: 'Layer 2 & Scaling',
-    description: 'Layer 2 scaling solutions, rollups, and blockchain scalability news',
-    emoji: '🔗',
-    keywords: ['layer 2', 'l2', 'rollup', 'arbitrum', 'optimism', 'base', 'zksync', 'polygon', 'scaling', 'lightning'],
-    relatedTopics: ['ethereum', 'bitcoin'],
-  },
-  airdrop: {
-    title: 'Airdrops',
-    description: 'Cryptocurrency airdrop announcements, eligibility, and token distribution news',
-    emoji: '🪂',
-    keywords: ['airdrop', 'token distribution', 'claim', 'eligibility', 'snapshot'],
-    relatedTopics: ['defi', 'layer2'],
-  },
-  mining: {
-    title: 'Crypto Mining',
-    description: 'Bitcoin mining, hashrate, mining difficulty, and proof-of-work news',
-    emoji: '⛏️',
-    keywords: ['mining', 'miner', 'hashrate', 'difficulty', 'pow', 'asic', 'mining pool', 'halving'],
-    relatedTopics: ['bitcoin'],
-  },
-  ai: {
-    title: 'AI & Crypto',
-    description: 'Artificial intelligence and cryptocurrency intersection, AI tokens, and blockchain AI',
-    emoji: '🤖',
-    keywords: ['ai', 'artificial intelligence', 'machine learning', 'gpt', 'chatgpt', 'bittensor', 'render', 'fetch'],
-    relatedTopics: ['defi'],
-  },
-  gaming: {
-    title: 'Crypto Gaming',
-    description: 'Blockchain gaming, play-to-earn, GameFi, and metaverse gaming news',
-    emoji: '🎮',
-    keywords: ['gaming', 'play-to-earn', 'p2e', 'gamefi', 'metaverse', 'axie', 'sandbox', 'decentraland'],
-    relatedTopics: ['nft'],
-  },
-  exchange: {
-    title: 'Crypto Exchanges',
-    description: 'Cryptocurrency exchange news, listings, delistings, and trading platform updates',
-    emoji: '🏪',
-    keywords: ['exchange', 'binance', 'coinbase', 'kraken', 'okx', 'bybit', 'listing', 'delist', 'trading'],
-    relatedTopics: ['regulation', 'hack'],
-  },
-  whale: {
-    title: 'Whale Activity',
-    description: 'Large cryptocurrency transactions, whale movements, and significant on-chain activity',
-    emoji: '🐋',
-    keywords: ['whale', 'large transaction', 'move', 'transfer', 'accumulation', 'dump'],
-    relatedTopics: ['bitcoin', 'ethereum'],
-  },
-};
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { topic } = await params;
-  const info = topicInfo[topic];
-  
+  const info = getNewsTopic(topic);
+  if (!info) notFound();
+
   return {
-    title: info?.title || topic,
-    description: info?.description || `Latest news about ${topic}`,
+    title: info.title,
+    description: info.description,
     alternates: {
       canonical: `/topic/${topic}`,
     },
     openGraph: {
-      title: `${info?.title || topic} - Crypto Data Aggregator`,
-      description: info?.description || `Latest news about ${topic}`,
+      title: `${info.title} - Crypto Data Aggregator`,
+      description: info.description,
       type: 'website',
       url: `https://crypto-data-aggregator.modelcontextprotocol.name/topic/${topic}`,
     },
@@ -137,18 +40,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export const revalidate = 300; // 5 minutes
 
+// Only the ids in NEWS_TOPICS exist. Anything else is a real 404, not a thin page.
+export const dynamicParams = false;
+
 export default async function TopicPage({ params }: Props) {
   const { topic } = await params;
-  const info = topicInfo[topic];
-  
-  const keywords = info?.keywords.join(',') || topic;
+  const info = getNewsTopic(topic);
+  if (!info) notFound();
+
+  const keywords = info.keywords.join(',');
   const data = await searchNews(keywords, 30);
 
   // Breadcrumb data for enhanced SEO
   const breadcrumbs = [
     { name: 'Home', url: 'https://crypto-data-aggregator.modelcontextprotocol.name' },
     { name: 'Topics', url: 'https://crypto-data-aggregator.modelcontextprotocol.name/topics' },
-    { name: info?.title || topic, url: `https://crypto-data-aggregator.modelcontextprotocol.name/topic/${topic}` },
+    { name: info.title, url: `https://crypto-data-aggregator.modelcontextprotocol.name/topic/${topic}` },
   ];
 
   return (
@@ -162,7 +69,7 @@ export default async function TopicPage({ params }: Props) {
           pubDate: a.pubDate,
           source: a.source,
         }))}
-        listName={info?.title || topic}
+        listName={info.title}
       />
       
       <div className="max-w-7xl mx-auto">
@@ -184,35 +91,41 @@ export default async function TopicPage({ params }: Props) {
                 </Link>
               </li>
               <li aria-hidden="true">/</li>
-              <li className="text-text-primary">{info?.title || topic}</li>
+              <li className="text-text-primary">{info.title}</li>
             </ol>
           </nav>
 
           {/* Topic Header */}
           <div className="text-center mb-8">
-            <span className="text-5xl mb-4 block">{info?.emoji || '📰'}</span>
-            <h1 className="text-4xl font-bold mb-3">{info?.title || topic}</h1>
+            <span className="text-5xl mb-4 block">{info.emoji}</span>
+            <h1 className="text-4xl font-bold mb-3">{info.title}</h1>
             <p className="text-text-secondary max-w-2xl mx-auto">
-              {info?.description || `Latest news about ${topic}`}
+              {info.description}
             </p>
             <p className="text-sm text-text-muted mt-2">
               {data.totalCount} articles found
             </p>
           </div>
 
-          {/* Related Topics */}
-          {info?.relatedTopics && info.relatedTopics.length > 0 && (
+          {/* Related Topics and Categories */}
+          {(info.relatedTopics.length > 0 || info.relatedCategories.length > 0) && (
             <div className="mb-8 text-center">
               <span className="text-sm text-text-muted">Related: </span>
-              {info.relatedTopics.map((related, index) => (
-                <span key={related}>
-                  <Link
-                    href={`/topic/${related}`}
-                    className="text-sm text-primary hover:underline"
-                  >
-                    {topicInfo[related]?.title || related}
+              {[
+                ...info.relatedTopics.map((id) => ({
+                  href: `/topic/${id}`,
+                  label: NEWS_TOPICS[id].title,
+                })),
+                ...info.relatedCategories.map((id) => ({
+                  href: `/category/${id}`,
+                  label: NEWS_CATEGORIES[id].title,
+                })),
+              ].map((related, index, all) => (
+                <span key={related.href}>
+                  <Link href={related.href} className="text-sm text-primary hover:underline">
+                    {related.label}
                   </Link>
-                  {index < info.relatedTopics.length - 1 && <span className="text-text-muted"> • </span>}
+                  {index < all.length - 1 && <span className="text-text-muted"> • </span>}
                 </span>
               ))}
             </div>
@@ -247,7 +160,5 @@ export default async function TopicPage({ params }: Props) {
 
 // Generate static paths
 export async function generateStaticParams() {
-  return Object.keys(topicInfo).map((topic) => ({
-    topic,
-  }));
+  return NEWS_TOPIC_IDS.map((topic) => ({ topic }));
 }

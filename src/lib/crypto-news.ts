@@ -397,6 +397,9 @@ export async function getNewsByCategory(
     stablecoin: ['stablecoin', 'usdt', 'usdc', 'dai', 'tether', 'circle', 'peg', 'depeg'],
     exchange: ['exchange', 'binance', 'coinbase', 'kraken', 'okx', 'bybit', 'trading', 'listing', 'delist'],
     layer2: ['layer 2', 'l2', 'rollup', 'arbitrum', 'optimism', 'base', 'zksync', 'polygon', 'scaling'],
+    altcoins: ['altcoin', 'solana', 'cardano', 'xrp', 'ripple', 'dogecoin', 'shiba', 'avalanche', 'polkadot', 'bnb', 'tron', 'near', 'cosmos', 'memecoin'],
+    technology: ['blockchain', 'protocol', 'upgrade', 'hard fork', 'consensus', 'proof of stake', 'developer', 'github', 'mainnet', 'testnet', 'validator', 'zero-knowledge', 'zk'],
+    analysis: ['analysis', 'outlook', 'forecast', 'prediction', 'technical', 'on-chain', 'support level', 'resistance', 'indicator', 'report'],
   };
   
   const keywords = categoryKeywords[category.toLowerCase()] || [category.toLowerCase()];
