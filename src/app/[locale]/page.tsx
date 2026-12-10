@@ -1,5 +1,5 @@
 /**
- * Free Crypto News - Professional Homepage
+ * Localized homepage
  * Inspired by CoinDesk/CoinTelegraph layouts
  */
 
@@ -18,12 +18,19 @@ import { WebsiteStructuredData, OrganizationStructuredData, NewsListStructuredDa
 import { getLatestNews, getBreakingNews, getTrendingNews, getSourceCount } from '@/lib/crypto-news';
 import { categories } from '@/lib/categories';
 import { Link } from '@/i18n/navigation';
+import { getHomeAlternates } from '@/components/AlternateLinks';
+import type { Metadata } from 'next';
 
 export const revalidate = 60; // Revalidate every minute for fresher content
 
 type Props = {
   params: Promise<{ locale: string }>;
 };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
+  return { alternates: getHomeAlternates(locale) };
+}
 
 export default async function Home({ params }: Props) {
   const { locale } = await params;

@@ -18,7 +18,6 @@ import { AlertsProvider } from '@/components/alerts';
 import { PortfolioProvider } from '@/components/portfolio';
 import { GlobalSearch } from '@/components/GlobalSearch';
 import { ToastProvider } from '@/components/Toast';
-import { AlternateLinks } from '@/components/AlternateLinks';
 import { locales, isRtlLocale, type Locale } from '@/i18n/config';
 
 export const viewport: Viewport = {
@@ -36,14 +35,15 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: 'Free Crypto News',
-    template: '%s | Free Crypto News',
+    default: 'Crypto Data Aggregator',
+    template: '%s | Crypto Data Aggregator',
   },
-  description: '🆓 100% FREE crypto news API. No API keys. No rate limits. Real-time cryptocurrency news aggregation.',
-  keywords: ['crypto', 'cryptocurrency', 'bitcoin', 'ethereum', 'news', 'API', 'free', 'blockchain', 'defi', 'trading'],
-  authors: [{ name: 'Free Crypto News' }],
-  creator: 'Free Crypto News',
-  publisher: 'Free Crypto News',
+  description:
+    'Real-time cryptocurrency prices, DeFi analytics, news, sentiment and portfolio tracking, with a REST API and an MCP server.',
+  keywords: ['crypto', 'cryptocurrency', 'bitcoin', 'ethereum', 'market data', 'news', 'API', 'defi', 'portfolio'],
+  authors: [{ name: 'Crypto Data Aggregator' }],
+  creator: 'Crypto Data Aggregator',
+  publisher: 'Crypto Data Aggregator',
   formatDetection: {
     email: false,
     address: false,
@@ -51,13 +51,12 @@ export const metadata: Metadata = {
   },
   metadataBase: new URL('https://crypto-data-aggregator.modelcontextprotocol.name'),
   alternates: {
-    canonical: '/',
+    canonical: './',
   },
   openGraph: {
-    title: 'Free Crypto News',
-    description: '🆓 100% FREE crypto news API. No API keys. No rate limits.',
-    url: 'https://crypto-data-aggregator.modelcontextprotocol.name',
-    siteName: 'Free Crypto News',
+    title: 'Crypto Data Aggregator',
+    description: 'Real-time cryptocurrency prices, DeFi analytics, news and portfolio tracking, with a REST API and an MCP server.',
+    siteName: 'Crypto Data Aggregator',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -65,16 +64,15 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free Crypto News - 100% Free Crypto News API',
+        alt: 'Crypto Data Aggregator - Real-time Market Data',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Crypto News',
-    description: '🆓 100% FREE crypto news API. No API keys. No rate limits.',
+    title: 'Crypto Data Aggregator',
+    description: 'Real-time cryptocurrency prices, DeFi analytics, news and portfolio tracking, with a REST API and an MCP server.',
     images: ['/og-image.png'],
-    creator: '@freecryptonews',
   },
   robots: {
     index: true,
@@ -109,7 +107,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'CryptoNews',
+    title: 'Crypto Data',
     startupImage: [
       {
         url: '/splash/apple-splash-2048-2732.png',
@@ -141,24 +139,24 @@ export const metadata: Metadata = {
       },
     ],
   },
-  category: 'news',
-  classification: 'Cryptocurrency News',
+  category: 'finance',
+  classification: 'Cryptocurrency Market Data',
   other: {
     'msapplication-TileColor': '#f7931a',
     'msapplication-config': '/browserconfig.xml',
     'mobile-web-app-capable': 'yes',
     'apple-mobile-web-app-capable': 'yes',
-    'application-name': 'CryptoNews',
-    'apple-mobile-web-app-title': 'CryptoNews',
+    'application-name': 'Crypto Data Aggregator',
+    'apple-mobile-web-app-title': 'Crypto Data',
     // AI/LLM Discovery meta tags
     'ai:llms_txt': 'https://crypto-data-aggregator.modelcontextprotocol.name/llms.txt',
     'ai:llms_full_txt': 'https://crypto-data-aggregator.modelcontextprotocol.name/llms-full.txt',
-    'ai:openapi': 'https://crypto-data-aggregator.modelcontextprotocol.name/api/openapi.json',
+    'ai:openapi': 'https://crypto-data-aggregator.modelcontextprotocol.name/api/v2/openapi.json',
     'ai:agents': 'https://crypto-data-aggregator.modelcontextprotocol.name/.well-known/agents.json',
-    'ai:mcp_server': '@anthropic-ai/mcp-server-crypto-news',
-    'ai:capabilities': 'news,market-data,sentiment,trading-signals,whale-alerts',
-    'ai:auth': 'none',
-    'ai:pricing': 'free',
+    'ai:mcp_server': 'https://modelcontextprotocol.name/mcp/crypto-data-aggregator',
+    'ai:capabilities': 'market-data,defi,news,sentiment,portfolio',
+    'ai:auth': 'api-key (free tier available) for /api/v1 and /api/v2; open for /api/market',
+    'ai:pricing': 'free tier, paid plans and x402 pay-per-request',
   },
 };
 
@@ -194,10 +192,7 @@ export default async function LocaleLayout({ children, params }: Props) {
       <head>
         {/* Theme Script - prevents flash of wrong theme */}
         <ThemeScript />
-        
-        {/* Alternate language links for SEO */}
-        <AlternateLinks currentLocale={locale} currentPath="" />
-        
+
         {/* Preconnect to external resources */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

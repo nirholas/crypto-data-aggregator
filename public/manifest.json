@@ -1,7 +1,7 @@
 {
   "name": "Crypto Data Aggregator",
-  "short_name": "CryptoNews",
-  "description": "🆓 100% Crypto Data Aggregator API. No API keys. No rate limits. Real-time cryptocurrency news at your fingertips.",
+  "short_name": "Crypto Data",
+  "description": "Real-time cryptocurrency prices, DeFi analytics, news, sentiment and portfolio tracking, with a REST API and an MCP server.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0a0a0a",

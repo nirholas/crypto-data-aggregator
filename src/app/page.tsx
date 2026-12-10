@@ -25,10 +25,12 @@ import CoinsTable from './markets/components/CoinsTable';
 import MarketMoodWidget from '@/components/MarketMoodWidget';
 import { BreakingNewsTicker } from '@/components/BreakingNewsTicker';
 import { SocialBuzzWidget } from '@/components/SocialBuzz';
+import { getHomeAlternates } from '@/components/AlternateLinks';
 import type { SortField, SortOrder } from './markets/components/SortableHeader';
 
 export const metadata: Metadata = {
   title: 'Crypto Data Aggregator - Live Market Data & Analytics',
+  alternates: getHomeAlternates('en'),
   description:
     'Real-time cryptocurrency prices, market data, DeFi analytics, portfolio tracking, and more. Your complete crypto data dashboard.',
   openGraph: {

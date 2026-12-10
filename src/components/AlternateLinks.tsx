@@ -81,3 +81,23 @@ export function getAlternateLanguages(path: string = '') {
     languages,
   };
 }
+
+/**
+ * Metadata alternates for the localized home pages.
+ * English lives at the site root, every other locale at /<locale>, and the
+ * canonical points at the page itself so locale homes are not folded into the
+ * English one.
+ */
+export function getHomeAlternates(locale: string) {
+  const languages: Record<string, string> = {};
+
+  locales.forEach((code) => {
+    languages[getHreflang(code)] = code === 'en' ? `${BASE_URL}/` : `${BASE_URL}/${code}`;
+  });
+  languages['x-default'] = `${BASE_URL}/`;
+
+  return {
+    canonical: locale === 'en' ? `${BASE_URL}/` : `${BASE_URL}/${locale}`,
+    languages,
+  };
+}
