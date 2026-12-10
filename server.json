@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.nirholas/crypto-data-aggregator",
   "title": "Crypto Data Aggregator",
-  "description": "Aggregates crypto data from multiple sources - prices, news, on-chain metrics",
+  "description": "Crypto prices, market data, DeFi TVL and the Fear and Greed Index for AI agents",
   "license": "MIT",
   "authors": [
     {
@@ -14,33 +14,28 @@
     "url": "https://github.com/nirholas/crypto-data-aggregator",
     "source": "github"
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "websiteUrl": "https://crypto-data-aggregator.modelcontextprotocol.name",
   "links": {
-    "homepage": "https://github.com/nirholas/crypto-data-aggregator",
-    "bugs": "https://github.com/nirholas/crypto-data-aggregator/issues",
-    "npm": "https://www.npmjs.com/package/crypto-data-aggregator"
+    "homepage": "https://crypto-data-aggregator.modelcontextprotocol.name",
+    "bugs": "https://github.com/nirholas/crypto-data-aggregator/issues"
   },
   "icons": [
     {
-      "url": "https://raw.githubusercontent.com/nirholas/g1t/d9a0ee206b8136472c04384905999369f198b3c9/milady.svg",
-      "type": "svg"
+      "src": "https://crypto-data-aggregator.modelcontextprotocol.name/favicon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
     }
   ],
-  "packages": [
+  "remotes": [
     {
-      "registryType": "npm",
-      "identifier": "crypto-data-aggregator",
-      "version": "1.0.0",
-      "runtimeHint": "npx",
-      "transport": {
-        "type": "stdio"
-      },
-      "environmentVariables": []
+      "type": "streamable-http",
+      "url": "https://modelcontextprotocol.name/mcp/crypto-data-aggregator"
     }
   ],
   "_meta": {
     "io.modelcontextprotocol.registry/publisher-provided": {
-      "keywords": ["crypto", "data", "aggregator", "prices", "news", "on-chain", "mcp"],
+      "keywords": ["crypto", "market-data", "prices", "defi", "tvl", "fear-and-greed", "mcp"],
       "category": "Data"
     }
   }
