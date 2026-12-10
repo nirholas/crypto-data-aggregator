@@ -6,6 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionFromCookie } from '@/lib/auth';
+import { isUpstreamUnavailable, marketUnavailableResponse } from '@/lib/market-route-errors';
 import {
   saveExchangeCredentials,
   deleteExchangeCredentials,
@@ -169,6 +170,9 @@ export async function POST(request: NextRequest) {
             sync: syncResult,
           });
         } catch (saveError) {
+          if (isUpstreamUnavailable(saveError)) {
+            return marketUnavailableResponse(saveError, { success: false });
+          }
           return NextResponse.json(
             { error: (saveError as Error).message || 'Failed to connect' },
             { status: 400 }
@@ -193,6 +197,9 @@ export async function POST(request: NextRequest) {
         const syncResult = await syncExchange(exchangeCredential.id);
         
         if (!syncResult.success) {
+          if (syncResult.outage) {
+            return marketUnavailableResponse(syncResult.outage, { success: false });
+          }
           return NextResponse.json(
             { error: syncResult.error || 'Sync failed' },
             { status: 500 }

@@ -21,6 +21,7 @@
 
 import crypto from 'crypto';
 import { coingeckoGet } from './market-data';
+import { isUpstreamUnavailableError, upstreamFetch, type UpstreamUnavailableError } from './upstream-fetch';
 
 // =============================================================================
 // TYPES
@@ -92,6 +93,8 @@ export interface SyncResult {
   balances?: ExchangeBalance[];
   trades?: ExchangeTrade[];
   error?: string;
+  /** Set when the exchange could not be reached (rate limit, outage, region block), as opposed to refusing the account. */
+  outage?: UpstreamUnavailableError;
   syncedAt: string;
 }
 
@@ -219,6 +222,8 @@ export async function saveExchangeCredentials(
   // Validate credentials first
   const testResult = await testConnection(exchangeId, credentials);
   if (!testResult.success) {
+    // An unreachable exchange says nothing about the keys: surface the outage itself.
+    if (testResult.outage) throw testResult.outage;
     throw new Error(`Invalid credentials: ${testResult.error}`);
   }
 
@@ -365,7 +370,8 @@ async function binanceRequest<T>(
 
   const url = `${EXCHANGE_CONFIGS.binance.baseUrl}${endpoint}?${queryString}`;
 
-  const response = await fetch(url, {
+  const response = await upstreamFetch(url, {
+    retries: 0,
     method,
     headers: {
       'X-MBX-APIKEY': credentials.apiKey,
@@ -462,7 +468,8 @@ async function coinbaseRequest<T>(
     credentials.apiSecret
   );
 
-  const response = await fetch(`${EXCHANGE_CONFIGS.coinbase.baseUrl}${endpoint}`, {
+  const response = await upstreamFetch(`${EXCHANGE_CONFIGS.coinbase.baseUrl}${endpoint}`, {
+    retries: 0,
     method,
     headers: {
       'CB-ACCESS-KEY': credentials.apiKey,
@@ -522,7 +529,8 @@ async function krakenRequest<T>(
   const postData = new URLSearchParams({ nonce: String(nonce), ...data }).toString();
   const signature = signKrakenRequest(endpoint, postData, credentials.apiSecret);
 
-  const response = await fetch(`${EXCHANGE_CONFIGS.kraken.baseUrl}${endpoint}`, {
+  const response = await upstreamFetch(`${EXCHANGE_CONFIGS.kraken.baseUrl}${endpoint}`, {
+    retries: 0,
     method: 'POST',
     headers: {
       'API-Key': credentials.apiKey,
@@ -578,7 +586,8 @@ async function okxRequest<T>(
     credentials.apiSecret
   );
 
-  const response = await fetch(`${EXCHANGE_CONFIGS.okx.baseUrl}${endpoint}`, {
+  const response = await upstreamFetch(`${EXCHANGE_CONFIGS.okx.baseUrl}${endpoint}`, {
+    retries: 0,
     method,
     headers: {
       'OK-ACCESS-KEY': credentials.apiKey,
@@ -641,7 +650,8 @@ async function bybitRequest<T>(
 
   const url = `${EXCHANGE_CONFIGS.bybit.baseUrl}${endpoint}${queryString ? `?${queryString}` : ''}`;
 
-  const response = await fetch(url, {
+  const response = await upstreamFetch(url, {
+    retries: 0,
     method: 'GET',
     headers: {
       'X-BAPI-API-KEY': credentials.apiKey,
@@ -695,7 +705,7 @@ async function getBybitBalances(credentials: ExchangeCredentials): Promise<Excha
 export async function testConnection(
   exchangeId: ExchangeId,
   credentials: ExchangeCredentials
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; outage?: UpstreamUnavailableError }> {
   // Validate that credentials are not empty
   if (!credentials.apiKey || !credentials.apiSecret) {
     return { success: false, error: 'API key and secret are required' };
@@ -723,7 +733,11 @@ export async function testConnection(
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     console.error(`[Exchange] Connection test failed for ${exchangeId}:`, errorMessage);
-    return { success: false, error: errorMessage };
+    return {
+      success: false,
+      error: errorMessage,
+      outage: isUpstreamUnavailableError(error) ? error : undefined,
+    };
   }
 }
 
@@ -810,6 +824,7 @@ export async function syncExchange(credentialId: string): Promise<SyncResult> {
       success: false,
       exchangeId: stored.exchangeId,
       error: errorMsg,
+      outage: isUpstreamUnavailableError(error) ? error : undefined,
       syncedAt: new Date().toISOString(),
     };
   }
