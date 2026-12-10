@@ -9,7 +9,9 @@
  * rate limiting, and Edge Runtime compatibility.
  */
 
-const COINGECKO_BASE = 'https://api.coingecko.com/api/v3';
+import { COINGECKO_PUBLIC_BASE, coingeckoAuthorize } from './coingecko';
+
+const COINGECKO_BASE = COINGECKO_PUBLIC_BASE;
 const DEFILLAMA_BASE = 'https://api.llama.fi';
 const ALTERNATIVE_ME = 'https://api.alternative.me';
 
@@ -588,6 +590,46 @@ interface CacheEntry<T> {
 const cache = new Map<string, CacheEntry<unknown>>();
 
 /**
+ * Last successful value per cache key, kept long after the cache entry
+ * expires. Served when the upstream is rate limited or down, so a transient
+ * outage degrades to slightly old data instead of an empty answer.
+ */
+const LAST_GOOD_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const lastGood = new Map<string, { data: unknown; timestamp: number }>();
+
+function getLastGood<T>(key: string): T | undefined {
+  const entry = lastGood.get(key);
+  if (!entry) return undefined;
+  if (Date.now() - entry.timestamp > LAST_GOOD_MAX_AGE_MS) {
+    lastGood.delete(key);
+    return undefined;
+  }
+  return entry.data as T;
+}
+
+/** Options for fetchers that can either degrade quietly or fail loudly. */
+export interface StrictOption {
+  /**
+   * When true, an upstream failure with no last good value throws a
+   * MarketDataError instead of returning an empty result. API routes use this
+   * so they can answer 503 rather than a cacheable empty 200.
+   */
+  strict?: boolean;
+}
+
+/** Recover from an upstream failure: last good value, else empty (or throw when strict). */
+function recoverOrFail<T>(key: string, error: unknown, empty: T, opts?: StrictOption): T {
+  const good = getLastGood<T>(key);
+  if (good !== undefined) return good;
+  if (opts?.strict) {
+    throw error instanceof MarketDataError
+      ? error
+      : new MarketDataError(error instanceof Error ? error.message : 'Upstream request failed', 502);
+  }
+  return empty;
+}
+
+/**
  * Get cached data with stale-while-revalidate support
  * @param key - Cache key
  * @returns Cached data or null if not found/expired
@@ -619,6 +661,7 @@ function getCached<T>(key: string): { data: T; isStale: boolean } | null {
  * @param ttlSeconds - Time to live in seconds
  */
 function setCache<T>(key: string, data: T, ttlSeconds: number = CACHE_TTL.prices): void {
+  lastGood.set(key, { data, timestamp: Date.now() });
   cache.set(key, {
     data,
     timestamp: Date.now(),
@@ -687,7 +730,8 @@ function recordRequest(): void {
  * Handle rate limit error with exponential backoff
  */
 function handleRateLimitError(retryAfterHeader?: string): void {
-  const retryAfterSeconds = retryAfterHeader ? parseInt(retryAfterHeader, 10) : 60;
+  const parsedRetry = retryAfterHeader ? parseInt(retryAfterHeader, 10) : NaN;
+  const retryAfterSeconds = Number.isFinite(parsedRetry) && parsedRetry > 0 ? parsedRetry : 60;
   const backoffMs = Math.min(retryAfterSeconds * 1000, 120000); // Max 2 minutes
   rateLimitState.retryAfter = Date.now() + backoffMs;
   console.warn(`Rate limited. Backing off for ${backoffMs / 1000} seconds`);
@@ -704,7 +748,9 @@ export class MarketDataError extends Error {
   constructor(
     message: string,
     public statusCode?: number,
-    public isRateLimited: boolean = false
+    public isRateLimited: boolean = false,
+    /** Seconds the caller should wait before retrying, when known */
+    public retryAfter?: number
   ) {
     super(message);
     this.name = 'MarketDataError';
@@ -720,8 +766,15 @@ export class MarketDataError extends Error {
 async function fetchWithTimeout(url: string, timeout = 10000): Promise<Response> {
   // Check rate limit before making request
   if (!canMakeRequest()) {
-    throw new MarketDataError('Rate limit exceeded. Please try again later.', 429, true);
+    throw new MarketDataError(
+      'Rate limit exceeded. Please try again later.',
+      429,
+      true,
+      Math.max(1, Math.ceil((rateLimitState.retryAfter - Date.now()) / 1000)) || 60
+    );
   }
+
+  const auth = coingeckoAuthorize(url);
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeout);
@@ -729,19 +782,27 @@ async function fetchWithTimeout(url: string, timeout = 10000): Promise<Response>
   try {
     recordRequest();
 
-    const response = await fetch(url, {
+    const response = await fetch(auth.url, {
       signal: controller.signal,
       headers: {
         Accept: 'application/json',
-        'User-Agent': 'FreeCryptoNews/2.0',
+        'User-Agent': 'CryptoDataAggregator/1.0',
+        ...auth.headers,
       },
       next: { revalidate: 60 }, // Next.js cache for 60 seconds
     });
 
     // Handle rate limiting from API
     if (response.status === 429) {
-      handleRateLimitError(response.headers.get('retry-after') || undefined);
-      throw new MarketDataError('Rate limited by CoinGecko API', 429, true);
+      const retryAfterHeader = response.headers.get('retry-after') || undefined;
+      handleRateLimitError(retryAfterHeader);
+      const parsed = retryAfterHeader ? parseInt(retryAfterHeader, 10) : NaN;
+      throw new MarketDataError(
+        'Rate limited by CoinGecko API',
+        429,
+        true,
+        Number.isFinite(parsed) && parsed > 0 ? parsed : 60
+      );
     }
 
     return response;
@@ -860,7 +921,7 @@ export async function getSimplePrices(): Promise<Partial<SimplePrices>> {
  * @param limit - Number of coins to fetch (max 250)
  * @returns Array of top coins sorted by market cap
  */
-export async function getTopCoins(limit = 50): Promise<TokenPrice[]> {
+export async function getTopCoins(limit = 50, opts?: StrictOption): Promise<TokenPrice[]> {
   const cacheKey = `top-coins-${limit}`;
   const cached = getCached<TokenPrice[]>(cacheKey);
   if (cached) return cached.data;
@@ -879,7 +940,7 @@ export async function getTopCoins(limit = 50): Promise<TokenPrice[]> {
     return data;
   } catch (error) {
     console.error('Error fetching top coins:', error);
-    return [];
+    return recoverOrFail<TokenPrice[]>(cacheKey, error, [], opts);
   }
 }
 
@@ -1143,7 +1204,8 @@ export async function getMarketOverview(): Promise<MarketOverview> {
 export async function getHistoricalPrices(
   coinId: string,
   days: number | 'max',
-  interval?: 'minutely' | 'hourly' | 'daily'
+  interval?: 'minutely' | 'hourly' | 'daily',
+  opts?: StrictOption
 ): Promise<HistoricalData> {
   const daysParam = days === 'max' ? 'max' : days.toString();
   const intervalParam = interval ? `&interval=${interval}` : '';
@@ -1168,7 +1230,12 @@ export async function getHistoricalPrices(
     return data;
   } catch (error) {
     console.error('Error fetching historical prices:', error);
-    return { prices: [], market_caps: [], total_volumes: [] };
+    return recoverOrFail<HistoricalData>(
+      cacheKey,
+      error,
+      { prices: [], market_caps: [], total_volumes: [] },
+      opts
+    );
   }
 }
 
@@ -1178,7 +1245,11 @@ export async function getHistoricalPrices(
  * @param days - Number of days (1, 7, 14, 30, 90, 180, 365)
  * @returns Array of OHLC data points
  */
-export async function getOHLC(coinId: string, days: number): Promise<OHLCData[]> {
+export async function getOHLC(
+  coinId: string,
+  days: number,
+  opts?: StrictOption
+): Promise<OHLCData[]> {
   // Validate days parameter (CoinGecko only supports specific values)
   const validDays = [1, 7, 14, 30, 90, 180, 365];
   const normalizedDays = validDays.reduce((prev, curr) =>
@@ -1214,7 +1285,7 @@ export async function getOHLC(coinId: string, days: number): Promise<OHLCData[]>
     return ohlcData;
   } catch (error) {
     console.error('Error fetching OHLC data:', error);
-    return [];
+    return recoverOrFail<OHLCData[]>(cacheKey, error, [], opts);
   }
 }
 
@@ -1292,7 +1363,11 @@ export async function getCoinTickers(coinId: string, page: number = 1): Promise<
  * @param page - Page number
  * @returns Array of exchanges
  */
-export async function getExchanges(perPage: number = 100, page: number = 1): Promise<Exchange[]> {
+export async function getExchanges(
+  perPage: number = 100,
+  page: number = 1,
+  opts?: StrictOption
+): Promise<Exchange[]> {
   const cacheKey = `exchanges-${perPage}-${page}`;
 
   const cached = getCached<Exchange[]>(cacheKey);
@@ -1312,7 +1387,7 @@ export async function getExchanges(perPage: number = 100, page: number = 1): Pro
     return data;
   } catch (error) {
     console.error('Error fetching exchanges:', error);
-    return [];
+    return recoverOrFail<Exchange[]>(cacheKey, error, [], opts);
   }
 }
 

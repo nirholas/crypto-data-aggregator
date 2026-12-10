@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getExchanges, Exchange } from '@/lib/market-data';
+import { marketUnavailableResponse } from '@/lib/market-route-errors';
 
 export const runtime = 'edge';
 export const revalidate = 3600;
@@ -19,7 +20,7 @@ export const revalidate = 3600;
  */
 export async function GET(
   request: NextRequest
-): Promise<NextResponse<Exchange[] | { error: string; message: string }>> {
+): Promise<NextResponse<Exchange[] | { error: string; message: string }> | Response> {
   const searchParams = request.nextUrl.searchParams;
   
   // Parse pagination parameters
@@ -44,7 +45,7 @@ export async function GET(
   }
   
   try {
-    const data = await getExchanges(perPage, page);
+    const data = await getExchanges(perPage, page, { strict: true });
     
     return NextResponse.json(data, {
       headers: {
@@ -54,9 +55,6 @@ export async function GET(
     });
   } catch (error) {
     console.error('Error in exchanges route:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch exchanges', message: String(error) },
-      { status: 500 }
-    );
+    return marketUnavailableResponse(error);
   }
 }

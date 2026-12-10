@@ -6,7 +6,7 @@ Crypto Data Aggregator is a Next.js 16 / React 19 / TypeScript app that serves r
 
 - Node.js `^22.20.0 || >=24.5.0` (enforced by `engines` in `package.json`)
 - npm (a `package-lock.json` is committed)
-- Copy `.env.example` to `.env.local`. Every variable is optional for local browsing: CoinGecko, DeFiLlama and other keys raise rate limits, `GROQ_API_KEY` or `OPENAI_API_KEY` enable the AI features, `ETHERSCAN_API_KEY` enables explorer data, and `KV_REST_API_URL` with `KV_REST_API_TOKEN` back the API key system.
+- Copy `.env.example` to `.env.local`. Every variable is optional for local browsing: `COINGECKO_API_KEY` (Demo plan, header `x-cg-demo-api-key`) or `COINGECKO_PRO_API_KEY` (paid plan, header `x-cg-pro-api-key`, pro host) raises the CoinGecko rate limit and is read only by `src/lib/coingecko.ts`, `GROQ_API_KEY` or `OPENAI_API_KEY` enable the AI features, `ETHERSCAN_API_KEY` enables explorer data, and `KV_REST_API_URL` with `KV_REST_API_TOKEN` back the API key system.
 
 ## Commands
 
@@ -40,6 +40,7 @@ Run `npm run typecheck` and `npm run test:run` before proposing a change.
 - Add or update a test beside the code you change.
 - Keep `public/llms.txt`, `public/llms-full.txt` and the root copies in sync when endpoints change.
 - Do not edit `LICENSE`. The code is proprietary, all rights reserved.
+- All CoinGecko calls in `src/lib/market-data.ts` go through `fetchWithTimeout`, which adds the key. `/api/market/*` routes pass `{ strict: true }` so an upstream failure becomes a 503 with `Retry-After` (see `src/lib/market-route-errors.ts`) instead of an empty 200.
 - Never commit secrets; configuration comes from environment variables.
 
 ## Terminal use

@@ -51,7 +51,7 @@ curl "https://crypto-data-aggregator.modelcontextprotocol.name/api/market/search
 curl "https://crypto-data-aggregator.modelcontextprotocol.name/api/market/compare?ids=bitcoin,ethereum"
 ```
 
-Upstream providers rate-limit unauthenticated requests, so during busy periods an endpoint can return an empty list until the upstream recovers.
+Upstream providers rate-limit unauthenticated requests. When CoinGecko answers 429 the market endpoints return HTTP 503 with a `Retry-After` header (or the last good value if one is cached). Set `COINGECKO_API_KEY` to avoid this (see [Environment Variables](#environment-variables)).
 
 ---
 
@@ -965,6 +965,9 @@ npm start
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`   | No | GitHub OAuth                                   |
 | `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` | No | Discord OAuth                                  |
 | `TWITTER_CLIENT_ID` / `TWITTER_CLIENT_SECRET` | No | Twitter OAuth                                  |
+| **Market data**            |          |                                                                  |
+| `COINGECKO_API_KEY`        | No       | CoinGecko Demo plan key, sent as `x-cg-demo-api-key` to `api.coingecko.com`. Strongly recommended: anonymous requests are rate limited |
+| `COINGECKO_PRO_API_KEY`    | No       | CoinGecko paid plan key, sent as `x-cg-pro-api-key` to `pro-api.coingecko.com`. Wins over the demo key |
 | **Email**                  |          |                                                                  |
 | `RESEND_API_KEY`           | No       | Resend API key for email                                         |
 | **AI providers**           |          |                                                                  |
@@ -1234,7 +1237,7 @@ Yes. `/api/premium/*` supports the x402 protocol with USDC on Base, from $0.001 
 Run `claude mcp add --transport http crypto-data-aggregator https://modelcontextprotocol.name/mcp/crypto-data-aggregator`. See [MCP servers](#mcp-servers) for other clients and for the local news server.
 
 **Where does the data come from?**
-Mainly CoinGecko, DeFiLlama and Alternative.me, plus the other sources listed in [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md). Because upstream providers rate limit anonymous traffic, some live endpoints can return empty data or an upstream error during busy periods.
+Mainly CoinGecko, DeFiLlama and Alternative.me, plus the other sources listed in [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md). Upstream providers rate limit anonymous traffic. Set `COINGECKO_API_KEY` (Demo plan) or `COINGECKO_PRO_API_KEY` to send a key. When the upstream is limited, `/api/market/*` serves the last good value if it has one, otherwise it answers HTTP 503 with a `Retry-After` header.
 
 **Can I self-host it?**
 Yes, for evaluation and development: `npm install && npm run dev` (Node.js 22.20+ or 24.5+), or the included `Dockerfile`. See [Deployment](#deployment) and the [license](#license).

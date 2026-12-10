@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getHistoricalPrices, HistoricalData } from '@/lib/market-data';
+import { marketUnavailableResponse } from '@/lib/market-route-errors';
 
 export const runtime = 'edge';
 export const revalidate = 60;
@@ -24,7 +25,7 @@ interface RouteParams {
 export async function GET(
   request: NextRequest,
   { params }: RouteParams
-): Promise<NextResponse<HistoricalData | { error: string; message: string }>> {
+): Promise<NextResponse<HistoricalData | { error: string; message: string }> | Response> {
   const { coinId } = await params;
   const searchParams = request.nextUrl.searchParams;
   
@@ -50,7 +51,7 @@ export async function GET(
   }
   
   try {
-    const data = await getHistoricalPrices(coinId, days, interval);
+    const data = await getHistoricalPrices(coinId, days, interval, { strict: true });
     
     // Calculate appropriate cache duration based on days
     const maxAge = typeof days === 'number' && days <= 1 ? 60 : 
@@ -64,9 +65,6 @@ export async function GET(
     });
   } catch (error) {
     console.error('Error in history route:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch historical data', message: String(error) },
-      { status: 500 }
-    );
+    return marketUnavailableResponse(error);
   }
 }

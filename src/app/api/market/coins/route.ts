@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCoinsList, getTopCoins, CoinListItem, TokenPrice } from '@/lib/market-data';
+import { marketUnavailableResponse } from '@/lib/market-route-errors';
 
 export const runtime = 'edge';
 export const revalidate = 3600;
@@ -30,7 +31,7 @@ interface TopCoinsResponse {
  */
 export async function GET(
   request: NextRequest
-): Promise<NextResponse<CoinsListResponse | TopCoinsResponse | { error: string; message: string }>> {
+): Promise<NextResponse<CoinsListResponse | TopCoinsResponse | { error: string; message: string }> | Response> {
   const searchParams = request.nextUrl.searchParams;
   const type = searchParams.get('type') || 'top';
   
@@ -63,7 +64,7 @@ export async function GET(
       );
     }
     
-    const coins = await getTopCoins(limit);
+    const coins = await getTopCoins(limit, { strict: true });
     
     return NextResponse.json(
       { coins, total: coins.length },
@@ -76,9 +77,6 @@ export async function GET(
     );
   } catch (error) {
     console.error('Error in coins route:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch coins', message: String(error) },
-      { status: 500 }
-    );
+    return marketUnavailableResponse(error);
   }
 }
