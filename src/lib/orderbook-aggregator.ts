@@ -24,6 +24,8 @@
  * @module orderbook-aggregator
  */
 
+import { upstreamFetch } from '@/lib/upstream-fetch';
+
 // =============================================================================
 // TYPES
 // =============================================================================
@@ -233,7 +235,7 @@ async function fetchBinanceOrderBook(
       ? EXCHANGE_ENDPOINTS.binance.spot 
       : EXCHANGE_ENDPOINTS.binance.futures;
     
-    const response = await fetch(
+    const response = await upstreamFetch(
       `${endpoint}?symbol=${exchangeSymbol}&limit=${DEFAULT_DEPTH}`
     );
     
@@ -262,7 +264,7 @@ async function fetchBybitOrderBook(
   const startTime = Date.now();
   try {
     const category = market === 'spot' ? 'spot' : 'linear';
-    const response = await fetch(
+    const response = await upstreamFetch(
       `${EXCHANGE_ENDPOINTS.bybit.spot}?category=${category}&symbol=${exchangeSymbol}&limit=${DEFAULT_DEPTH}`
     );
     
@@ -303,7 +305,7 @@ async function fetchOKXOrderBook(
       ? exchangeSymbol 
       : exchangeSymbol.replace('-USDT', '-USDT-SWAP');
     
-    const response = await fetch(
+    const response = await upstreamFetch(
       `${EXCHANGE_ENDPOINTS.okx.spot}?instId=${instId}&sz=${DEFAULT_DEPTH}`
     );
     
@@ -338,7 +340,7 @@ async function fetchKrakenOrderBook(symbol: string): Promise<ExchangeOrderBook |
 
   const startTime = Date.now();
   try {
-    const response = await fetch(
+    const response = await upstreamFetch(
       `${EXCHANGE_ENDPOINTS.kraken.spot}?pair=${exchangeSymbol}&count=${DEFAULT_DEPTH}`
     );
     
@@ -374,7 +376,7 @@ async function fetchKuCoinOrderBook(symbol: string): Promise<ExchangeOrderBook |
 
   const startTime = Date.now();
   try {
-    const response = await fetch(
+    const response = await upstreamFetch(
       `${EXCHANGE_ENDPOINTS.kucoin.spot}?symbol=${exchangeSymbol}`
     );
     
@@ -408,7 +410,7 @@ async function fetchCoinbaseOrderBook(symbol: string): Promise<ExchangeOrderBook
 
   const startTime = Date.now();
   try {
-    const response = await fetch(
+    const response = await upstreamFetch(
       `${EXCHANGE_ENDPOINTS.coinbase.spot}/${exchangeSymbol}/book?level=2`
     );
     

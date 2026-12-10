@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { upstreamFetch } from '@/lib/upstream-fetch';
 
 interface FundingRate {
   symbol: string;
@@ -48,7 +49,7 @@ export function FundingRates({
       setError(null);
       
       // Fetch from Binance Futures API (free, no key needed)
-      const response = await fetch('https://fapi.binance.com/fapi/v1/premiumIndex');
+      const response = await upstreamFetch('https://fapi.binance.com/fapi/v1/premiumIndex');
       
       if (!response.ok) {
         throw new Error(`Binance API error: ${response.status}`);

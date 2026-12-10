@@ -7,6 +7,7 @@
  */
 
 import { coingeckoGet } from './market-data';
+import { upstreamFetch } from '@/lib/upstream-fetch';
 
 // =============================================================================
 // CRYPTOCOMPARE - Historical OHLCV Data
@@ -422,7 +423,7 @@ export interface TokenUnlock {
 export async function getUpcomingUnlocks(days: number = 30): Promise<TokenUnlock[]> {
   try {
     // DeFiLlama has a free unlocks endpoint
-    const response = await fetch('https://api.llama.fi/protocol-emissions', {
+    const response = await upstreamFetch('https://api.llama.fi/protocol-emissions', {
       headers: { 'Accept': 'application/json' },
       next: { revalidate: 3600 }, // Cache 1 hour
     });

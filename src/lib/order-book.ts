@@ -20,6 +20,7 @@
 
 import { db } from './database';
 import { aiCache } from './cache';
+import { upstreamFetch } from '@/lib/upstream-fetch';
 
 // =============================================================================
 // TYPES
@@ -631,7 +632,7 @@ export async function fetchOrderBook(
     const endpoint = config.orderBookEndpoint(symbol, depth);
     const url = `${config.baseUrl}${endpoint}`;
     
-    const response = await fetch(url, {
+    const response = await upstreamFetch(url, {
       headers: {
         'Accept': 'application/json',
         'User-Agent': 'FreeCryptoNews/1.0',

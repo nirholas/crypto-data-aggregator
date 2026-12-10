@@ -16,6 +16,7 @@
 
 import { Readable } from 'stream';
 import { coingeckoGet } from '@/lib/market-data';
+import { upstreamFetch } from '@/lib/upstream-fetch';
 
 // =============================================================================
 // Types
@@ -426,7 +427,7 @@ async function fetchDataForExport(
     case 'defi':
       // Fetch from DefiLlama
       try {
-        const response = await fetch('https://api.llama.fi/protocols', { next: { revalidate: 3600 } });
+        const response = await upstreamFetch('https://api.llama.fi/protocols', { next: { revalidate: 3600 } });
         if (response.ok) {
           const data = await response.json();
           return data.slice(0, limit).map((protocol: Record<string, unknown>) => ({

@@ -6,6 +6,7 @@
  */
 
 import { COINGECKO_PUBLIC_BASE } from './coingecko';
+import { upstreamJson } from './upstream-fetch';
 
 // =============================================================================
 // BASE URLs for External APIs
@@ -491,26 +492,13 @@ function setCache<T>(key: string, data: T, ttl: number): void {
 // =============================================================================
 
 async function fetchJson<T>(url: string, timeout = 10000): Promise<T> {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeout);
-
-  try {
-    const response = await fetch(url, {
-      signal: controller.signal,
-      headers: {
-        Accept: 'application/json',
-        'User-Agent': 'CryptoDataAggregator/1.0',
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-    }
-
-    return await response.json();
-  } finally {
-    clearTimeout(timeoutId);
-  }
+  return upstreamJson<T>(url, {
+    timeoutMs: timeout,
+    headers: {
+      Accept: 'application/json',
+      'User-Agent': 'CryptoDataAggregator/1.0',
+    },
+  });
 }
 
 // =============================================================================

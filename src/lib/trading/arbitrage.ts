@@ -8,6 +8,7 @@
  */
 
 import { coingeckoGet } from '../market-data';
+import { upstreamFetch } from '@/lib/upstream-fetch';
 
 // Types
 export interface SpotPrice {
@@ -133,7 +134,7 @@ const CACHE_TTL = 10 * 1000; // 10 seconds for price data
  */
 async function fetchBinancePrices(): Promise<SpotPrice[]> {
   try {
-    const response = await fetch('https://api.binance.com/api/v3/ticker/bookTicker');
+    const response = await upstreamFetch('https://api.binance.com/api/v3/ticker/bookTicker');
     if (!response.ok) {
       throw new Error(`Binance API error: ${response.status}`);
     }
@@ -177,7 +178,7 @@ async function fetchBinancePrices(): Promise<SpotPrice[]> {
  */
 async function fetchBybitPrices(): Promise<SpotPrice[]> {
   try {
-    const response = await fetch('https://api.bybit.com/v5/market/tickers?category=spot');
+    const response = await upstreamFetch('https://api.bybit.com/v5/market/tickers?category=spot');
     if (!response.ok) {
       throw new Error(`Bybit API error: ${response.status}`);
     }
@@ -285,7 +286,7 @@ async function fetchKrakenPrices(): Promise<SpotPrice[]> {
     };
     
     const pairs = Object.keys(krakenPairs).join(',');
-    const response = await fetch(`https://api.kraken.com/0/public/Ticker?pair=${pairs}`);
+    const response = await upstreamFetch(`https://api.kraken.com/0/public/Ticker?pair=${pairs}`);
     if (!response.ok) {
       throw new Error(`Kraken API error: ${response.status}`);
     }
@@ -516,7 +517,7 @@ export async function scanTriangularArbitrage(exchange = 'binance'): Promise<Tri
       
       const tickerResponses = await Promise.all(
         pairs.map(pair => 
-          fetch(`https://api.binance.com/api/v3/ticker/bookTicker?symbol=${pair}`)
+          upstreamFetch(`https://api.binance.com/api/v3/ticker/bookTicker?symbol=${pair}`)
             .then(r => r.ok ? r.json() : null)
             .catch(() => null)
         )

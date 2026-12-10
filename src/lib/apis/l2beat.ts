@@ -8,6 +8,8 @@
  * @module lib/apis/l2beat
  */
 
+import { upstreamFetch } from '@/lib/upstream-fetch';
+
 const BASE_URL = 'https://l2beat.com/api';
 
 // =============================================================================
@@ -171,7 +173,7 @@ export async function getL2Projects(): Promise<L2Project[]> {
  */
 async function getL2ProjectsFallback(): Promise<L2Project[]> {
   try {
-    const response = await fetch('https://api.llama.fi/v2/chains', {
+    const response = await upstreamFetch('https://api.llama.fi/v2/chains', {
       next: { revalidate: 600 },
     });
 

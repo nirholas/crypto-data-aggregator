@@ -14,6 +14,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { PREMIUM_PRICING } from '@/lib/x402-config';
 import { coingeckoGet, MarketDataError } from '@/lib/market-data';
 import { isUpstreamUnavailable, marketUnavailableResponse } from '@/lib/market-route-errors';
+import { upstreamFetch } from '@/lib/upstream-fetch';
 
 export const runtime = 'edge';
 
@@ -663,7 +664,7 @@ export async function getSmartMoney(request: NextRequest): Promise<NextResponse>
  */
 async function fetchDeFiTVLData() {
   try {
-    const response = await fetch('https://api.llama.fi/protocols', {
+    const response = await upstreamFetch('https://api.llama.fi/protocols', {
       next: { revalidate: 300 },
     });
 

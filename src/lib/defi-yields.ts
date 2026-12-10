@@ -10,6 +10,7 @@
 
 import { EXTERNAL_APIS, CACHE_TTL, LlamaYieldPool } from './external-apis';
 import { cache } from './cache';
+import { upstreamFetch } from '@/lib/upstream-fetch';
 
 const BASE_URL = EXTERNAL_APIS.LLAMA_YIELDS;
 
@@ -50,7 +51,7 @@ export async function getAllPools(): Promise<YieldPool[]> {
   const cached = cache.get<YieldPool[]>(cacheKey);
   if (cached) return cached;
 
-  const response = await fetch(`${BASE_URL}/pools`);
+  const response = await upstreamFetch(`${BASE_URL}/pools`);
 
   if (!response.ok) {
     throw new Error(`Llama Yields API error: ${response.status}`);
@@ -71,7 +72,7 @@ export async function getPoolChart(poolId: string): Promise<PoolChart[]> {
   const cached = cache.get<PoolChart[]>(cacheKey);
   if (cached) return cached;
 
-  const response = await fetch(`${BASE_URL}/chart/${poolId}`);
+  const response = await upstreamFetch(`${BASE_URL}/chart/${poolId}`);
 
   if (!response.ok) {
     throw new Error(`Llama Yields API error: ${response.status}`);
@@ -92,7 +93,7 @@ export async function getMedianYields(): Promise<MedianYield[]> {
   const cached = cache.get<MedianYield[]>(cacheKey);
   if (cached) return cached;
 
-  const response = await fetch(`${BASE_URL}/median`);
+  const response = await upstreamFetch(`${BASE_URL}/median`);
 
   if (!response.ok) {
     throw new Error(`Llama Yields API error: ${response.status}`);

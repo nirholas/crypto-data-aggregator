@@ -8,6 +8,8 @@
  * @module lib/apis/defillama
  */
 
+import { upstreamFetch } from '@/lib/upstream-fetch';
+
 const BASE_URL = 'https://api.llama.fi';
 const COINS_URL = 'https://coins.llama.fi';
 const YIELDS_URL = 'https://yields.llama.fi';
@@ -147,7 +149,7 @@ export interface DefiSummary {
  */
 async function llamaFetch<T>(url: string): Promise<T | null> {
   try {
-    const response = await fetch(url, {
+    const response = await upstreamFetch(url, {
       next: { revalidate: 300 }, // Cache for 5 minutes
     });
 

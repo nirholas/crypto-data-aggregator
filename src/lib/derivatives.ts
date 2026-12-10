@@ -13,6 +13,7 @@
 
 import { EXTERNAL_APIS, CACHE_TTL, DydxMarket } from './external-apis';
 import { cache } from './cache';
+import { upstreamFetch } from '@/lib/upstream-fetch';
 
 // =============================================================================
 // Types
@@ -105,7 +106,7 @@ export async function getBybitTickers(
   const cached = cache.get<BybitTicker[]>(cacheKey);
   if (cached) return cached;
 
-  const response = await fetch(`${EXTERNAL_APIS.BYBIT}/market/tickers?category=${category}`);
+  const response = await upstreamFetch(`${EXTERNAL_APIS.BYBIT}/market/tickers?category=${category}`);
 
   if (!response.ok) {
     throw new Error(`Bybit API error: ${response.status}`);
@@ -129,7 +130,7 @@ export async function getBybitFundingHistory(
   const cached = cache.get<Awaited<ReturnType<typeof getBybitFundingHistory>>>(cacheKey);
   if (cached) return cached;
 
-  const response = await fetch(
+  const response = await upstreamFetch(
     `${EXTERNAL_APIS.BYBIT}/market/funding/history?category=linear&symbol=${symbol}&limit=${limit}`
   );
 
@@ -156,7 +157,7 @@ export async function getBybitOpenInterest(
   const cached = cache.get<Awaited<ReturnType<typeof getBybitOpenInterest>>>(cacheKey);
   if (cached) return cached;
 
-  const response = await fetch(
+  const response = await upstreamFetch(
     `${EXTERNAL_APIS.BYBIT}/market/open-interest?category=linear&symbol=${symbol}&intervalTime=${intervalTime}&limit=${limit}`
   );
 

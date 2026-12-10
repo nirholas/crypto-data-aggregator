@@ -16,6 +16,7 @@
 
 import { cache } from './cache';
 import { EXTERNAL_APIS, CACHE_TTL } from './external-apis';
+import { upstreamFetch } from '@/lib/upstream-fetch';
 
 // =============================================================================
 // Types
@@ -143,8 +144,8 @@ async function fetchBinanceFundingRates(): Promise<FundingRateData[]> {
 
   try {
     const [premiumResponse, oiResponse] = await Promise.all([
-      fetch(`${EXTERNAL_APIS.BINANCE_FUTURES}/fapi/v1/premiumIndex`),
-      fetch(`${EXTERNAL_APIS.BINANCE_FUTURES}/fapi/v1/openInterest?symbol=BTCUSDT`).catch(() => null),
+      upstreamFetch(`${EXTERNAL_APIS.BINANCE_FUTURES}/fapi/v1/premiumIndex`),
+      upstreamFetch(`${EXTERNAL_APIS.BINANCE_FUTURES}/fapi/v1/openInterest?symbol=BTCUSDT`).catch(() => null),
     ]);
 
     if (!premiumResponse.ok) {
@@ -157,7 +158,7 @@ async function fetchBinanceFundingRates(): Promise<FundingRateData[]> {
     const oiMap = new Map<string, number>();
     const oiPromises = STANDARD_SYMBOLS.slice(0, 20).map(async (symbol) => {
       try {
-        const res = await fetch(`${EXTERNAL_APIS.BINANCE_FUTURES}/fapi/v1/openInterest?symbol=${symbol}`);
+        const res = await upstreamFetch(`${EXTERNAL_APIS.BINANCE_FUTURES}/fapi/v1/openInterest?symbol=${symbol}`);
         if (res.ok) {
           const data = await res.json();
           oiMap.set(symbol, parseFloat(data.openInterest) * parseFloat(
@@ -225,7 +226,7 @@ async function fetchBybitFundingRates(): Promise<FundingRateData[]> {
   if (cached) return cached;
 
   try {
-    const response = await fetch(`${EXTERNAL_APIS.BYBIT}/market/tickers?category=linear`);
+    const response = await upstreamFetch(`${EXTERNAL_APIS.BYBIT}/market/tickers?category=linear`);
     
     if (!response.ok) {
       throw new Error(`Bybit API error: ${response.status}`);
@@ -562,7 +563,7 @@ export async function getFundingHistory(
   try {
     switch (exchange) {
       case 'binance': {
-        const response = await fetch(
+        const response = await upstreamFetch(
           `${EXTERNAL_APIS.BINANCE_FUTURES}/fapi/v1/fundingRate?symbol=${symbol}&limit=${limit}`
         );
         if (response.ok) {
@@ -578,7 +579,7 @@ export async function getFundingHistory(
         break;
       }
       case 'bybit': {
-        const response = await fetch(
+        const response = await upstreamFetch(
           `${EXTERNAL_APIS.BYBIT}/market/funding/history?category=linear&symbol=${symbol}&limit=${limit}`
         );
         if (response.ok) {

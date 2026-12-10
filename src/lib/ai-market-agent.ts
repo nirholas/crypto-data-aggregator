@@ -18,6 +18,7 @@
  */
 
 import { coingeckoProxyUrl } from './coingecko-proxy';
+import { fetchPerpSnapshots } from './exchange-fallback';
 
 // =============================================================================
 // Types & Interfaces
@@ -510,34 +511,16 @@ export class AIMarketAgent {
 
   private async fetchDerivativesData(): Promise<DerivativesData[]> {
     try {
-      // Fetch from Binance Futures - this is a real public API
-      const response = await fetch(
-        'https://fapi.binance.com/fapi/v1/premiumIndex',
-        { next: { revalidate: 60 } }
-      );
-      
-      if (!response.ok) throw new Error('Binance API error');
-      
-      const data = await response.json();
-      
-      // Also fetch open interest
-      const oiResponse = await fetch(
-        'https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT',
-        { next: { revalidate: 60 } }
-      );
-      
-      const oiData = oiResponse.ok ? await oiResponse.json() : null;
-      
-      return data.slice(0, 20).map((item: Record<string, unknown>) => {
-        const symbol = (item.symbol as string).replace('USDT', '');
-        return {
-          symbol,
-          fundingRate: parseFloat(item.lastFundingRate as string) * 100,
-          openInterest: symbol === 'BTC' && oiData ? parseFloat(oiData.openInterest) : 0,
-          oiChange24h: 0,
-          longShortRatio: 1,
-        };
-      });
+      // Binance futures first, Bybit linear perpetuals when Binance refuses this server's region
+      const { perps } = await fetchPerpSnapshots({ next: { revalidate: 60 } });
+
+      return perps.slice(0, 20).map((perp) => ({
+        symbol: perp.symbol.replace('USDT', ''),
+        fundingRate: perp.fundingRatePercent,
+        openInterest: perp.openInterest ?? 0,
+        oiChange24h: 0,
+        longShortRatio: 1,
+      }));
     } catch (error) {
       console.error('Derivatives data fetch error:', error);
       return []; // Return empty array instead of mock data

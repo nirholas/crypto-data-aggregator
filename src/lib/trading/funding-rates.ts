@@ -5,6 +5,8 @@
  * Provides real-time rates, historical data, and arbitrage opportunities.
  */
 
+import { upstreamFetch } from '@/lib/upstream-fetch';
+
 // Types
 export interface FundingRate {
   exchange: string;
@@ -104,7 +106,7 @@ const CACHE_TTL = 60 * 1000; // 1 minute
  */
 async function fetchBinanceFunding(): Promise<FundingRate[]> {
   try {
-    const response = await fetch('https://fapi.binance.com/fapi/v1/premiumIndex');
+    const response = await upstreamFetch('https://fapi.binance.com/fapi/v1/premiumIndex');
     
     if (!response.ok) {
       throw new Error(`Binance API error: ${response.status}`);
@@ -135,7 +137,7 @@ async function fetchBinanceFunding(): Promise<FundingRate[]> {
  */
 async function fetchBybitFunding(): Promise<FundingRate[]> {
   try {
-    const response = await fetch('https://api.bybit.com/v5/market/tickers?category=linear');
+    const response = await upstreamFetch('https://api.bybit.com/v5/market/tickers?category=linear');
     
     if (!response.ok) {
       throw new Error(`Bybit API error: ${response.status}`);
@@ -401,7 +403,7 @@ async function fetchBinanceHistoricalFunding(
     const binanceSymbol = `${symbol.toUpperCase()}USDT`;
     const url = `https://fapi.binance.com/fapi/v1/fundingRate?symbol=${binanceSymbol}&startTime=${startTime}&endTime=${endTime}&limit=1000`;
     
-    const response = await fetch(url);
+    const response = await upstreamFetch(url);
     if (!response.ok) {
       throw new Error(`Binance historical funding API error: ${response.status}`);
     }
@@ -431,7 +433,7 @@ async function fetchBybitHistoricalFunding(
     const bybitSymbol = `${symbol.toUpperCase()}USDT`;
     const url = `https://api.bybit.com/v5/market/funding/history?category=linear&symbol=${bybitSymbol}&startTime=${startTime}&endTime=${endTime}&limit=200`;
     
-    const response = await fetch(url);
+    const response = await upstreamFetch(url);
     if (!response.ok) {
       throw new Error(`Bybit historical funding API error: ${response.status}`);
     }

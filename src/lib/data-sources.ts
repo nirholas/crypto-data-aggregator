@@ -16,6 +16,7 @@
 import { cache } from './cache';
 import { COINGECKO_PUBLIC_BASE } from './coingecko';
 import { coingeckoGet } from './market-data';
+import { upstreamFetch } from './upstream-fetch';
 
 // =============================================================================
 // INTERNAL SOURCE REGISTRY (Never expose these names externally)
@@ -202,27 +203,21 @@ async function fetchWithTimeout<T>(
     url.searchParams.set(key, String(value));
   });
   
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeout);
-  
-  try {
-    const response = await fetch(url.toString(), {
-      headers: {
-        ...DEFAULT_HEADERS,
-        'User-Agent': getRandomUserAgent(), // Fresh UA per request
-      },
-      signal: controller.signal,
-      next: { revalidate: 60 },
-    });
-    
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-    
-    return await response.json();
-  } finally {
-    clearTimeout(timeoutId);
+  const response = await upstreamFetch(url.toString(), {
+    headers: {
+      ...DEFAULT_HEADERS,
+      'User-Agent': getRandomUserAgent(), // Fresh UA per request
+    },
+    timeoutMs: timeout,
+    retries: 1,
+    next: { revalidate: 60 },
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
   }
+
+  return (await response.json()) as T;
 }
 
 function buildCacheKey(source: SourceKey, path: string, params: Record<string, string | number | boolean>): string {
@@ -820,15 +815,12 @@ export async function checkSourceHealth(): Promise<{
   await Promise.all(
     sources.map(async (source) => {
       try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 5000);
-        
-        const response = await fetch(SOURCES[source], {
+        const response = await upstreamFetch(SOURCES[source], {
           method: 'HEAD',
-          signal: controller.signal,
+          timeoutMs: 5000,
+          retries: 0,
         });
-        
-        clearTimeout(timeoutId);
+
         if (response.ok) healthyCount++;
       } catch {
         // Source unavailable

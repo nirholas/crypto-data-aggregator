@@ -17,6 +17,8 @@
  * @module lib/protocol-health
  */
 
+import { upstreamFetch } from '@/lib/upstream-fetch';
+
 // =============================================================================
 // Types & Interfaces
 // =============================================================================
@@ -947,7 +949,7 @@ async function fetchIncidents(protocolId: string): Promise<SecurityIncident[]> {
 async function fetchTVL(protocolId: string): Promise<TVLData | null> {
   try {
     // Use DefiLlama API - this is the primary source for TVL data
-    const response = await fetch(`https://api.llama.fi/protocol/${protocolId}`, {
+    const response = await upstreamFetch(`https://api.llama.fi/protocol/${protocolId}`, {
       next: { revalidate: 300 },
     });
 
@@ -1286,7 +1288,7 @@ function generateHealthAlerts(
 
 export async function getTopProtocols(limit: number = 100): Promise<Protocol[]> {
   try {
-    const response = await fetch('https://api.llama.fi/protocols', {
+    const response = await upstreamFetch('https://api.llama.fi/protocols', {
       next: { revalidate: 3600 },
     });
 

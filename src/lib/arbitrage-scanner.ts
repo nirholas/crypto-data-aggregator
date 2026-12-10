@@ -17,6 +17,7 @@
 
 import { cache } from './cache';
 import { EXTERNAL_APIS } from './external-apis';
+import { upstreamFetch } from '@/lib/upstream-fetch';
 
 // =============================================================================
 // Types
@@ -154,7 +155,7 @@ async function fetchBinancePrices(): Promise<ExchangePrice[]> {
   if (cached) return cached;
 
   try {
-    const response = await fetch(`${EXTERNAL_APIS.BINANCE}/ticker/bookTicker`);
+    const response = await upstreamFetch(`${EXTERNAL_APIS.BINANCE}/ticker/bookTicker`);
     if (!response.ok) throw new Error(`Binance API error: ${response.status}`);
     
     const data: Array<{
@@ -196,7 +197,7 @@ async function fetchBybitPrices(): Promise<ExchangePrice[]> {
   if (cached) return cached;
 
   try {
-    const response = await fetch(`${EXTERNAL_APIS.BYBIT}/market/tickers?category=spot`);
+    const response = await upstreamFetch(`${EXTERNAL_APIS.BYBIT}/market/tickers?category=spot`);
     if (!response.ok) throw new Error(`Bybit API error: ${response.status}`);
     
     const result = await response.json();
@@ -288,7 +289,7 @@ async function fetchKrakenPrices(): Promise<ExchangePrice[]> {
   try {
     // Kraken uses different symbol format
     const krakenPairs = ['XXBTZUSD', 'XETHZUSD', 'SOLUSD', 'XXRPZUSD', 'XDGUSD'];
-    const response = await fetch(`https://api.kraken.com/0/public/Ticker?pair=${krakenPairs.join(',')}`);
+    const response = await upstreamFetch(`https://api.kraken.com/0/public/Ticker?pair=${krakenPairs.join(',')}`);
     if (!response.ok) throw new Error(`Kraken API error: ${response.status}`);
     
     const result = await response.json();

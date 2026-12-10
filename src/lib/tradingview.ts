@@ -19,6 +19,7 @@
 
 import { getTopCoins, getHistoricalPrices, type TokenPrice } from './market-data';
 import { db } from './database';
+import { fetchCandles, fetchTicker24h, type CandleInterval } from '@/lib/exchange-fallback';
 
 // =============================================================================
 // TYPES
@@ -1295,37 +1296,34 @@ export async function getHistory(
     };
     const interval = intervalMap[resolution] || '1d';
     
-    // Fetch from Binance
-    const baseSymbol = symbol.replace('USD', 'USDT');
-    const url = `https://api.binance.com/api/v3/klines?symbol=${baseSymbol}&interval=${interval}&startTime=${from * 1000}&endTime=${to * 1000}&limit=1000`;
-    
-    const response = await fetch(url);
-    if (!response.ok) {
+    // Binance first, Kraken when Binance refuses this server's region
+    const base = symbol.replace(/USDT?$/, '');
+    const { candles } = await fetchCandles(base, interval as CandleInterval, {
+      startTime: from * 1000,
+      endTime: to * 1000,
+      limit: 1000,
+    });
+
+    if (candles.length === 0) {
       return { s: 'no_data' };
     }
-    
-    const data = await response.json() as number[][];
-    
-    if (!data || data.length === 0) {
-      return { s: 'no_data' };
-    }
-    
+
     const t: number[] = [];
     const o: number[] = [];
     const h: number[] = [];
     const l: number[] = [];
     const c: number[] = [];
     const v: number[] = [];
-    
-    for (const candle of data) {
-      t.push(Math.floor(candle[0] / 1000));
-      o.push(parseFloat(String(candle[1])));
-      h.push(parseFloat(String(candle[2])));
-      l.push(parseFloat(String(candle[3])));
-      c.push(parseFloat(String(candle[4])));
-      v.push(parseFloat(String(candle[5])));
+
+    for (const candle of candles) {
+      t.push(Math.floor(candle.time / 1000));
+      o.push(candle.open);
+      h.push(candle.high);
+      l.push(candle.low);
+      c.push(candle.close);
+      v.push(candle.volume);
     }
-    
+
     return { s: 'ok', t, o, h, l, c, v };
   } catch {
     return { s: 'error' };
@@ -1346,19 +1344,18 @@ export async function getQuotes(symbols: string[]): Promise<{
   try {
     const results = await Promise.all(
       symbols.map(async (symbol) => {
-        const baseSymbol = symbol.replace('USD', 'USDT');
-        const response = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${baseSymbol}`);
-        if (!response.ok) return null;
-        const data = await response.json() as { priceChange: string; priceChangePercent: string; lastPrice: string; volume: string };
-        
+        const base = symbol.replace(/USDT?$/, '');
+        const ticker = await fetchTicker24h(base).catch(() => null);
+        if (!ticker) return null;
+
         return {
           s: 'ok',
           n: symbol,
           v: {
-            ch: parseFloat(data.priceChange),
-            chp: parseFloat(data.priceChangePercent),
-            lp: parseFloat(data.lastPrice),
-            volume: parseFloat(data.volume),
+            ch: ticker.priceChange,
+            chp: ticker.priceChangePercent,
+            lp: ticker.lastPrice,
+            volume: ticker.volume,
           },
         };
       })

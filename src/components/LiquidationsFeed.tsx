@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { ArrowTrendingDownIcon, CurrencyDollarIcon } from '@heroicons/react/24/outline';
+import { upstreamFetch } from '@/lib/upstream-fetch';
 
 interface Liquidation {
   id: string;
@@ -123,7 +124,7 @@ async function fetchAggregatedLiquidations(): Promise<Liquidation[]> {
  */
 async function fetchBybitLiquidations(): Promise<Liquidation[]> {
   try {
-    const response = await fetch('https://api.bybit.com/v5/market/recent-trade?category=linear&symbol=BTCUSDT&limit=50');
+    const response = await upstreamFetch('https://api.bybit.com/v5/market/recent-trade?category=linear&symbol=BTCUSDT&limit=50');
     
     if (response.ok) {
       const data = await response.json();

@@ -17,6 +17,8 @@
  * - Imbalance detection
  */
 
+import { upstreamFetch } from '@/lib/upstream-fetch';
+
 // =============================================================================
 // Types
 // =============================================================================
@@ -259,7 +261,7 @@ function normalizeSymbol(symbol: string, exchange: Exchange): string {
 // Exchange-specific fetchers
 
 async function fetchBinanceOrderBook(symbol: string, depth: number): Promise<OrderBook> {
-  const response = await fetch(
+  const response = await upstreamFetch(
     `https://api.binance.com/api/v3/depth?symbol=${symbol}&limit=${depth}`
   );
   
@@ -319,7 +321,7 @@ async function fetchCoinbaseOrderBook(symbol: string, depth: number): Promise<Or
 }
 
 async function fetchKrakenOrderBook(symbol: string, depth: number): Promise<OrderBook> {
-  const response = await fetch(
+  const response = await upstreamFetch(
     `https://api.kraken.com/0/public/Depth?pair=${symbol}&count=${depth}`
   );
   
@@ -350,7 +352,7 @@ async function fetchKrakenOrderBook(symbol: string, depth: number): Promise<Orde
 }
 
 async function fetchBybitOrderBook(symbol: string, depth: number): Promise<OrderBook> {
-  const response = await fetch(
+  const response = await upstreamFetch(
     `https://api.bybit.com/v5/market/orderbook?category=spot&symbol=${symbol}&limit=${depth}`
   );
   

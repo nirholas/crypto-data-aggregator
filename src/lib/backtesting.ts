@@ -18,6 +18,7 @@
 import { coingeckoGet, getTopCoins, type TokenPrice } from './market-data';
 import { aiCache } from './cache';
 import { db } from './database';
+import { fetchCandles } from './exchange-fallback';
 
 // Alias for compatibility
 type CoinData = TokenPrice;
@@ -427,26 +428,25 @@ async function getHistoricalData(
     console.error('Failed to fetch historical data from CoinGecko:', error);
   }
   
-  // Fallback: Try Binance for more granular data
+  // Fallback: hourly candles from Binance, or Kraken when Binance refuses this server's region
   try {
-    const binanceSymbol = `${asset.toUpperCase()}USDT`;
-    const response = await fetch(
-      `https://api.binance.com/api/v3/klines?symbol=${binanceSymbol}&interval=1h&startTime=${start.getTime()}&endTime=${end.getTime()}&limit=1000`,
+    const { candles } = await fetchCandles(
+      asset,
+      '1h',
+      { startTime: start.getTime(), endTime: end.getTime(), limit: 1000 },
       { next: { revalidate: 3600 } }
     );
-    
-    if (response.ok) {
-      const data = await response.json();
-      return data.map((kline: [number, string, string, string, string, string]) => ({
-        timestamp: new Date(kline[0]).toISOString(),
-        price: parseFloat(kline[4]), // Close price
-        volume: parseFloat(kline[5]), // Volume
+    if (candles.length > 0) {
+      return candles.map((candle) => ({
+        timestamp: new Date(candle.time).toISOString(),
+        price: candle.close,
+        volume: candle.volume,
         sentiment: undefined,
         newsCount: undefined,
       }));
     }
   } catch {
-    // Binance may not have the pair
+    // Neither exchange lists the pair, or both are unavailable
   }
   
   // Return empty array if no data available

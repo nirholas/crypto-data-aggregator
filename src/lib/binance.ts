@@ -18,6 +18,7 @@ import {
   BinanceOpenInterest,
 } from './external-apis';
 import { cache } from './cache';
+import { upstreamFetch } from '@/lib/upstream-fetch';
 
 const BASE_URL = EXTERNAL_APIS.BINANCE;
 const FUTURES_URL = EXTERNAL_APIS.BINANCE_FUTURES;
@@ -105,7 +106,7 @@ export async function getAllPrices(): Promise<BinancePrice[]> {
   const cached = cache.get<BinancePrice[]>(cacheKey);
   if (cached) return cached;
 
-  const response = await fetch(`${BASE_URL}/ticker/price`);
+  const response = await upstreamFetch(`${BASE_URL}/ticker/price`);
 
   if (!response.ok) {
     throw new Error(`Binance API error: ${response.status}`);
@@ -125,7 +126,7 @@ export async function getPrice(symbol: string): Promise<BinancePrice> {
   const cached = cache.get<BinancePrice>(cacheKey);
   if (cached) return cached;
 
-  const response = await fetch(`${BASE_URL}/ticker/price?symbol=${symbol}`);
+  const response = await upstreamFetch(`${BASE_URL}/ticker/price?symbol=${symbol}`);
 
   if (!response.ok) {
     throw new Error(`Binance API error: ${response.status}`);
@@ -145,7 +146,7 @@ export async function get24hrTickers(): Promise<BinanceTicker[]> {
   const cached = cache.get<BinanceTicker[]>(cacheKey);
   if (cached) return cached;
 
-  const response = await fetch(`${BASE_URL}/ticker/24hr`);
+  const response = await upstreamFetch(`${BASE_URL}/ticker/24hr`);
 
   if (!response.ok) {
     throw new Error(`Binance API error: ${response.status}`);
@@ -165,7 +166,7 @@ export async function get24hrTicker(symbol: string): Promise<BinanceTicker> {
   const cached = cache.get<BinanceTicker>(cacheKey);
   if (cached) return cached;
 
-  const response = await fetch(`${BASE_URL}/ticker/24hr?symbol=${symbol}`);
+  const response = await upstreamFetch(`${BASE_URL}/ticker/24hr?symbol=${symbol}`);
 
   if (!response.ok) {
     throw new Error(`Binance API error: ${response.status}`);
@@ -185,7 +186,7 @@ export async function getOrderBook(symbol: string, limit = 100): Promise<Binance
   const cached = cache.get<BinanceOrderBook>(cacheKey);
   if (cached) return cached;
 
-  const response = await fetch(`${BASE_URL}/depth?symbol=${symbol}&limit=${limit}`);
+  const response = await upstreamFetch(`${BASE_URL}/depth?symbol=${symbol}&limit=${limit}`);
 
   if (!response.ok) {
     throw new Error(`Binance API error: ${response.status}`);
@@ -205,7 +206,7 @@ export async function getRecentTrades(symbol: string, limit = 500): Promise<Bina
   const cached = cache.get<BinanceTrade[]>(cacheKey);
   if (cached) return cached;
 
-  const response = await fetch(`${BASE_URL}/trades?symbol=${symbol}&limit=${limit}`);
+  const response = await upstreamFetch(`${BASE_URL}/trades?symbol=${symbol}&limit=${limit}`);
 
   if (!response.ok) {
     throw new Error(`Binance API error: ${response.status}`);
@@ -254,7 +255,7 @@ export async function getKlines(
   const cached = cache.get<BinanceKline[]>(cacheKey);
   if (cached) return cached;
 
-  const response = await fetch(`${BASE_URL}/klines?${params}`);
+  const response = await upstreamFetch(`${BASE_URL}/klines?${params}`);
 
   if (!response.ok) {
     throw new Error(`Binance API error: ${response.status}`);
@@ -293,7 +294,7 @@ export async function getExchangeInfo(): Promise<BinanceExchangeInfo> {
   const cached = cache.get<BinanceExchangeInfo>(cacheKey);
   if (cached) return cached;
 
-  const response = await fetch(`${BASE_URL}/exchangeInfo`);
+  const response = await upstreamFetch(`${BASE_URL}/exchangeInfo`);
 
   if (!response.ok) {
     throw new Error(`Binance API error: ${response.status}`);
@@ -321,7 +322,7 @@ export async function getFundingRates(symbol?: string): Promise<BinanceFundingRa
     ? `${FUTURES_URL}/fapi/v1/premiumIndex?symbol=${symbol}`
     : `${FUTURES_URL}/fapi/v1/premiumIndex`;
 
-  const response = await fetch(url);
+  const response = await upstreamFetch(url);
 
   if (!response.ok) {
     throw new Error(`Binance Futures API error: ${response.status}`);
@@ -342,7 +343,7 @@ export async function getOpenInterest(symbol: string): Promise<BinanceOpenIntere
   const cached = cache.get<BinanceOpenInterest>(cacheKey);
   if (cached) return cached;
 
-  const response = await fetch(`${FUTURES_URL}/fapi/v1/openInterest?symbol=${symbol}`);
+  const response = await upstreamFetch(`${FUTURES_URL}/fapi/v1/openInterest?symbol=${symbol}`);
 
   if (!response.ok) {
     throw new Error(`Binance Futures API error: ${response.status}`);
@@ -362,7 +363,7 @@ export async function getMarkPrices(): Promise<BinanceFuturesMarkPrice[]> {
   const cached = cache.get<BinanceFuturesMarkPrice[]>(cacheKey);
   if (cached) return cached;
 
-  const response = await fetch(`${FUTURES_URL}/fapi/v1/premiumIndex`);
+  const response = await upstreamFetch(`${FUTURES_URL}/fapi/v1/premiumIndex`);
 
   if (!response.ok) {
     throw new Error(`Binance Futures API error: ${response.status}`);
@@ -386,7 +387,7 @@ export async function getLongShortRatio(
   const cached = cache.get<BinanceLongShortRatio[]>(cacheKey);
   if (cached) return cached;
 
-  const response = await fetch(
+  const response = await upstreamFetch(
     `${FUTURES_URL}/futures/data/globalLongShortAccountRatio?symbol=${symbol}&period=${period}&limit=${limit}`
   );
 

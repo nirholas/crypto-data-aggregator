@@ -12,6 +12,7 @@
  */
 
 import { coingeckoGet } from '../market-data';
+import { fetchCandles, fetchTicker24h, type CandleInterval } from '../exchange-fallback';
 
 // =============================================================================
 // Types - UDF Protocol
@@ -510,35 +511,22 @@ async function fetchQuote(symbol: string): Promise<Quote> {
   const baseSymbol = normalized.replace('/USD', '').toUpperCase();
   
   try {
-    // Fetch from Binance API for real-time quotes
-    const binanceSymbol = `${baseSymbol}USDT`;
-    const response = await fetch(
-      `https://api.binance.com/api/v3/ticker/24hr?symbol=${binanceSymbol}`,
-      { next: { revalidate: 5 } }
-    );
-    
-    if (response.ok) {
-      const data = await response.json();
-      const lastPrice = parseFloat(data.lastPrice);
-      const open = parseFloat(data.openPrice);
-      const prevClose = parseFloat(data.prevClosePrice);
-      const change = lastPrice - prevClose;
-      
-      return {
-        lastPrice: round(lastPrice, 2),
-        bid: round(parseFloat(data.bidPrice), 2),
-        ask: round(parseFloat(data.askPrice), 2),
-        open: round(open, 2),
-        high: round(parseFloat(data.highPrice), 2),
-        low: round(parseFloat(data.lowPrice), 2),
-        prevClose: round(prevClose, 2),
-        change: round(change, 2),
-        changePercent: round(parseFloat(data.priceChangePercent), 2),
-        volume: parseFloat(data.volume),
-      };
-    }
+    // Binance first, Kraken when Binance refuses this server's region
+    const ticker = await fetchTicker24h(baseSymbol, { next: { revalidate: 5 } });
+    return {
+      lastPrice: round(ticker.lastPrice, 2),
+      bid: round(ticker.bidPrice, 2),
+      ask: round(ticker.askPrice, 2),
+      open: round(ticker.openPrice, 2),
+      high: round(ticker.highPrice, 2),
+      low: round(ticker.lowPrice, 2),
+      prevClose: round(ticker.prevClosePrice, 2),
+      change: round(ticker.lastPrice - ticker.prevClosePrice, 2),
+      changePercent: round(ticker.priceChangePercent, 2),
+      volume: ticker.volume,
+    };
   } catch (error) {
-    console.error('Failed to fetch quote from Binance:', error);
+    console.error('Failed to fetch quote from Binance and Kraken:', error);
   }
   
   // Fallback to CoinGecko for less common pairs
@@ -618,9 +606,8 @@ async function fetchHistoricalBars(
 ): Promise<UDFBar[]> {
   const normalized = normalizeSymbol(symbol);
   const baseSymbol = normalized.replace('/USD', '').toUpperCase();
-  const binanceSymbol = `${baseSymbol}USDT`;
   
-  // Map TradingView resolution to Binance interval
+  // Map TradingView resolution to a candle interval
   const intervalMap: Record<string, string> = {
     '1': '1m',
     '5': '5m',
@@ -639,25 +626,23 @@ async function fetchHistoricalBars(
   const limit = countback || Math.min(1000, Math.ceil((to - from) / resolutionToMs(resolution) * 1000));
   
   try {
-    // Fetch from Binance Klines API
-    const response = await fetch(
-      `https://api.binance.com/api/v3/klines?symbol=${binanceSymbol}&interval=${interval}&startTime=${from * 1000}&endTime=${to * 1000}&limit=${limit}`,
+    // Binance klines first, Kraken OHLC when Binance refuses this server's region
+    const { candles } = await fetchCandles(
+      baseSymbol,
+      interval as CandleInterval,
+      { startTime: from * 1000, endTime: to * 1000, limit },
       { next: { revalidate: 60 } }
     );
-    
-    if (response.ok) {
-      const data = await response.json();
-      return data.map((kline: [number, string, string, string, string, string]) => ({
-        t: Math.floor(kline[0] / 1000), // Convert ms to seconds
-        o: round(parseFloat(kline[1]), 2),
-        h: round(parseFloat(kline[2]), 2),
-        l: round(parseFloat(kline[3]), 2),
-        c: round(parseFloat(kline[4]), 2),
-        v: parseFloat(kline[5]),
-      }));
-    }
+    return candles.map((candle) => ({
+      t: Math.floor(candle.time / 1000), // Convert ms to seconds
+      o: round(candle.open, 2),
+      h: round(candle.high, 2),
+      l: round(candle.low, 2),
+      c: round(candle.close, 2),
+      v: candle.volume,
+    }));
   } catch (error) {
-    console.error('Failed to fetch klines from Binance:', error);
+    console.error('Failed to fetch klines from Binance and Kraken:', error);
   }
   
   // Return empty array if no data available

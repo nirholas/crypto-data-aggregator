@@ -6,6 +6,7 @@
  */
 
 import { coingeckoProxyUrl } from './coingecko-proxy';
+import { upstreamFetch } from '@/lib/upstream-fetch';
 
 // =============================================================================
 // TYPES
@@ -233,7 +234,7 @@ async function fetchPricesFromAPIs(assets: string[]): Promise<Record<string, num
  */
 async function fetchFromDeFiLlama(assets: string[]): Promise<Record<string, number>> {
   const coins = assets.map((a) => `coingecko:${a}`).join(',');
-  const response = await fetch(`https://coins.llama.fi/prices/current/${coins}`);
+  const response = await upstreamFetch(`https://coins.llama.fi/prices/current/${coins}`);
 
   if (!response.ok) throw new Error(`DeFiLlama: ${response.status}`);
 
