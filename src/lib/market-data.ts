@@ -9,7 +9,7 @@
  * rate limiting, and Edge Runtime compatibility.
  */
 
-import { COINGECKO_PUBLIC_BASE, coingeckoAuthorize } from './coingecko';
+import { COINGECKO_PUBLIC_BASE, coingeckoAuthorize, coingeckoRequestConfig } from './coingecko';
 
 const COINGECKO_BASE = COINGECKO_PUBLIC_BASE;
 const DEFILLAMA_BASE = 'https://api.llama.fi';
@@ -697,7 +697,15 @@ const rateLimitState: RateLimitState = {
 };
 
 const RATE_LIMIT_WINDOW = 60000; // 1 minute window
-const MAX_REQUESTS_PER_WINDOW = 25; // Conservative limit for free tier
+const KEYLESS_MAX_REQUESTS_PER_WINDOW = 25; // Conservative limit for the public tier
+const KEYED_MAX_REQUESTS_PER_WINDOW = 500; // Demo and pro plans allow far more than the public tier
+
+/** Per-window budget: a configured key lifts the conservative public-tier cap. */
+function maxRequestsPerWindow(): number {
+  return Object.keys(coingeckoRequestConfig().headers).length > 0
+    ? KEYED_MAX_REQUESTS_PER_WINDOW
+    : KEYLESS_MAX_REQUESTS_PER_WINDOW;
+}
 
 /**
  * Check if we can make a request based on rate limiting
@@ -716,7 +724,7 @@ function canMakeRequest(): boolean {
     rateLimitState.windowStart = now;
   }
 
-  return rateLimitState.requestCount < MAX_REQUESTS_PER_WINDOW;
+  return rateLimitState.requestCount < maxRequestsPerWindow();
 }
 
 /**
@@ -761,9 +769,14 @@ export class MarketDataError extends Error {
  * Fetch with timeout, rate limiting, and error handling
  * @param url - URL to fetch
  * @param timeout - Timeout in milliseconds
+ * @param revalidate - Next.js fetch cache window in seconds
  * @returns Response object
  */
-async function fetchWithTimeout(url: string, timeout = 10000): Promise<Response> {
+async function fetchWithTimeout(
+  url: string,
+  timeout = 10000,
+  revalidate = 60
+): Promise<Response> {
   // Check rate limit before making request
   if (!canMakeRequest()) {
     throw new MarketDataError(
@@ -789,7 +802,7 @@ async function fetchWithTimeout(url: string, timeout = 10000): Promise<Response>
         'User-Agent': 'CryptoDataAggregator/1.0',
         ...auth.headers,
       },
-      next: { revalidate: 60 }, // Next.js cache for 60 seconds
+      next: { revalidate },
     });
 
     // Handle rate limiting from API
@@ -874,6 +887,90 @@ async function fetchAndCache<T>(
     }
 
     throw error;
+  }
+}
+
+// =============================================================================
+// GENERIC COINGECKO GET
+// =============================================================================
+
+export interface CoinGeckoGetOptions {
+  /** In-memory cache lifetime in seconds. Defaults to `revalidate`. */
+  ttl?: number;
+  /** Request timeout in milliseconds. Default 10000. */
+  timeoutMs?: number;
+  /** Next.js fetch cache window in seconds. Default 60. */
+  revalidate?: number;
+}
+
+type CoinGeckoQuery = string | Record<string, string | number | boolean | null | undefined>;
+
+function buildQueryString(query: CoinGeckoQuery | undefined): string {
+  if (!query) return '';
+  if (typeof query === 'string') return query.replace(/^\?/, '');
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null) params.set(key, String(value));
+  }
+  return params.toString();
+}
+
+/**
+ * GET any CoinGecko API v3 path through the shared client.
+ *
+ * One place builds the host and key headers, applies the request budget and
+ * Retry-After backoff, and recovers from an outage. Behaviour:
+ *
+ * - A cached copy younger than `ttl` is returned without a request.
+ * - A 429, 5xx, timeout or network failure serves the last good value for the
+ *   same path and query (up to 24 hours old) when there is one, and otherwise
+ *   throws a MarketDataError (`statusCode` 429 with `isRateLimited` for a rate
+ *   limit), which API routes turn into a 503 with Retry-After through
+ *   `marketUnavailableResponse`.
+ * - A 4xx other than 429 (an unknown coin, a bad parameter) throws at once.
+ *   Old data would hide the real answer.
+ *
+ * @param path - API path below /api/v3, for example `coins/markets`
+ * @param query - Query string or a plain object of parameters
+ */
+export async function coingeckoGet<T = unknown>(
+  path: string,
+  query?: CoinGeckoQuery,
+  opts: CoinGeckoGetOptions = {}
+): Promise<T> {
+  const revalidate = opts.revalidate ?? 60;
+  const ttl = opts.ttl ?? revalidate;
+  const cleanPath = path.replace(/^\/+/, '');
+  const qs = buildQueryString(query);
+  const suffix = `${cleanPath}${qs ? `?${qs}` : ''}`;
+  const cacheKey = `gecko:${suffix}`;
+
+  const entry = cache.get(cacheKey) as CacheEntry<T> | undefined;
+  if (entry && Date.now() - entry.timestamp <= ttl * 1000) {
+    return entry.data;
+  }
+
+  try {
+    const response = await fetchWithTimeout(
+      `${COINGECKO_PUBLIC_BASE}/${suffix}`,
+      opts.timeoutMs,
+      revalidate
+    );
+    if (!response.ok) {
+      throw new MarketDataError(
+        `CoinGecko request failed: ${response.status} ${response.statusText}`.trim(),
+        response.status
+      );
+    }
+    const data = (await response.json()) as T;
+    setCache(cacheKey, data, ttl);
+    return data;
+  } catch (error) {
+    const status = error instanceof MarketDataError ? error.statusCode : undefined;
+    if (status !== undefined && status >= 400 && status < 500 && status !== 429) {
+      throw error;
+    }
+    return recoverOrFail<T>(cacheKey, error, undefined as T, { strict: true });
   }
 }
 
