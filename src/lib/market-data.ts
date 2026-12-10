@@ -1035,7 +1035,6 @@ export async function getPricesForCoins(
  * @returns Detailed coin information
  */
 // The upstream payload is large and loosely typed; callers narrow it themselves.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function getCoinDetails(coinId: string, opts?: StrictOption): Promise<any> {
   const cacheKey = `coin-${coinId}`;
   const cached = getCached<Record<string, unknown>>(cacheKey);
