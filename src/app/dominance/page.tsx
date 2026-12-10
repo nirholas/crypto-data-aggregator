@@ -27,22 +27,17 @@ export const metadata: Metadata = {
 };
 
 async function getCoins() {
-  try {
-    return await coingeckoGet<any[]>(
-      'coins/markets',
-      {
-        vs_currency: 'usd',
-        order: 'market_cap_desc',
-        per_page: 100,
-        page: 1,
-        sparkline: false,
-      },
-      { ttl: 300, revalidate: 300 }
-    );
-  } catch (e) {
-    console.error('Failed to fetch coins:', e);
-  }
-  return [];
+  return await coingeckoGet<any[]>(
+    'coins/markets',
+    {
+      vs_currency: 'usd',
+      order: 'market_cap_desc',
+      per_page: 100,
+      page: 1,
+      sparkline: false,
+    },
+    { ttl: 300, revalidate: 300 }
+  );
 }
 
 export default async function DominancePage() {

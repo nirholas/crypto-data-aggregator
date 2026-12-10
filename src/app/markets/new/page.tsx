@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 export const revalidate = 60;
 
 export default async function NewCoinsPage() {
-  const coins = await getTopCoins(250);
+  const coins = await getTopCoins(250, { strict: true });
 
   // Sort by last_updated to get recently active coins
   // Note: In a real implementation, you'd want a dedicated "new listings" API

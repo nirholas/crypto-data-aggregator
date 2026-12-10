@@ -55,7 +55,7 @@ export default function PortfolioPage() {
 
     try {
       setError(null);
-      const allCoins = await getTopCoins(250);
+      const allCoins = await getTopCoins(250, { strict: true });
       const coinMap = new Map(allCoins.map((c) => [c.id, c]));
 
       let totalValue = 0;

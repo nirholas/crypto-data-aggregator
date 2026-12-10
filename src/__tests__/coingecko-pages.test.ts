@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * Server pages that read CoinGecko go through the shared client. A rate limit
  * must not turn a real exchange into a cached "not found" page, and list pages
- * must still render (empty state) instead of failing the whole route.
+ * must throw (so the error boundary offers a retry and ISR keeps serving the
+ * last good render) instead of rendering and caching an empty table.
  */
 
 vi.mock('next/navigation', () => ({
@@ -66,17 +67,42 @@ describe.each([
   ['@/app/heatmap/page'],
   ['@/app/dominance/page'],
   ['@/app/markets/exchanges/page'],
+  ['@/app/[locale]/screener/page'],
+  ['@/app/[locale]/heatmap/page'],
+  ['@/app/[locale]/dominance/page'],
+  ['@/app/[locale]/markets/exchanges/page'],
+  ['@/app/movers/page'],
+  ['@/app/markets/gainers/page'],
+  ['@/app/markets/losers/page'],
+  ['@/app/markets/new/page'],
+  ['@/app/markets/trending/page'],
+  ['@/app/[locale]/movers/page'],
+  ['@/app/[locale]/markets/gainers/page'],
+  ['@/app/[locale]/markets/losers/page'],
+  ['@/app/[locale]/markets/new/page'],
+  ['@/app/[locale]/markets/trending/page'],
 ])('%s', (module) => {
-  it('requests CoinGecko with the key and still renders when it is rate limited', async () => {
+  async function load(fetchImpl: () => Response) {
     vi.resetModules();
-    const fetchMock = vi.fn().mockImplementation(async () => rateLimited());
+    const fetchMock = vi.fn().mockImplementation(async () => fetchImpl());
     vi.stubGlobal('fetch', fetchMock);
     const page = await import(/* @vite-ignore */ module);
+    return { page, fetchMock };
+  }
+  const props = { params: Promise.resolve({ locale: 'en' }) };
 
-    const tree = await page.default({ params: Promise.resolve({ locale: 'en' }) });
+  it('requests CoinGecko with the key', async () => {
+    const { page, fetchMock } = await load(() => new Response('[]', { status: 200 }));
 
-    expect(tree).toBeTruthy();
+    await page.default(props).catch(() => undefined);
+
     expect(String(fetchMock.mock.calls[0][0])).toMatch(/^https:\/\/api\.coingecko\.com\/api\/v3\//);
     expect(fetchMock.mock.calls[0][1].headers['x-cg-demo-api-key']).toBe('CG-demo');
+  });
+
+  it('throws on a rate limit so the error page can retry and ISR never stores an empty table', async () => {
+    const { page } = await load(rateLimited);
+
+    await expect(page.default(props)).rejects.toMatchObject({ name: 'MarketDataError' });
   });
 });

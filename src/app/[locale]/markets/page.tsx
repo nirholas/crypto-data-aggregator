@@ -253,7 +253,7 @@ export default async function MarketsPage({ params: pageParams, searchParams }: 
 
   // Fetch data in parallel
   const [allCoins, trending, global, fearGreed] = await Promise.all([
-    getTopCoins(250), // Get more coins for filtering
+    getTopCoins(250, { strict: true }), // Get more coins for filtering
     getTrending(),
     getGlobalMarketData(),
     getFearGreedIndex(),

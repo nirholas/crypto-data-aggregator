@@ -16,23 +16,18 @@ export const metadata: Metadata = {
 };
 
 async function getCoins() {
-  try {
-    return await coingeckoGet<any[]>(
-      'coins/markets',
-      {
-        vs_currency: 'usd',
-        order: 'market_cap_desc',
-        per_page: 250,
-        page: 1,
-        sparkline: false,
-        price_change_percentage: '24h,7d,30d',
-      },
-      { ttl: 120, revalidate: 120 }
-    );
-  } catch (error) {
-    console.error('Error fetching coins:', error);
-    return [];
-  }
+  return await coingeckoGet<any[]>(
+    'coins/markets',
+    {
+      vs_currency: 'usd',
+      order: 'market_cap_desc',
+      per_page: 250,
+      page: 1,
+      sparkline: false,
+      price_change_percentage: '24h,7d,30d',
+    },
+    { ttl: 120, revalidate: 120 }
+  );
 }
 
 export default async function ScreenerPage() {

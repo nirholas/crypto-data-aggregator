@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 export const revalidate = 60;
 
 export default async function MoversPage() {
-  const coins = await getTopCoins(100);
+  const coins = await getTopCoins(100, { strict: true });
   
   // Sort by 24h change
   const sortedByChange = [...coins].sort((a, b) => 

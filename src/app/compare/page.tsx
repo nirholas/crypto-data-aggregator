@@ -69,7 +69,7 @@ function ComparePageContent() {
   useEffect(() => {
     async function fetchAllCoins() {
       try {
-        const coins = await getTopCoins(100);
+        const coins = await getTopCoins(100, { strict: true });
         setAllCoins(coins);
       } catch (err) {
         console.error('Failed to fetch coins:', err);
@@ -86,7 +86,7 @@ function ComparePageContent() {
     setError(null);
 
     try {
-      const coins = await getTopCoins(250);
+      const coins = await getTopCoins(250, { strict: true });
       const coinMap = new Map(coins.map((c) => [c.id, c]));
       const newCoinData = new Map<string, CoinData>();
 

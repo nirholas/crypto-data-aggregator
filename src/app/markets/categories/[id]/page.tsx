@@ -252,7 +252,7 @@ export default async function CategoryDetailPage({ params }: CategoryPageProps) 
     notFound();
   }
 
-  const allCoins = await getTopCoins(250);
+  const allCoins = await getTopCoins(250, { strict: true });
   const categoryCoins = CATEGORY_COINS[id] || [];
 
   // Filter coins that belong to this category

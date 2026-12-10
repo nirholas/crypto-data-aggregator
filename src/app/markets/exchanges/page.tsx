@@ -34,11 +34,7 @@ interface Exchange {
 
 // Fetch exchanges from CoinGecko
 async function getExchanges(): Promise<Exchange[]> {
-  try {
-    return await coingeckoGet<Exchange[]>('exchanges', { per_page: 100 }, { ttl: 300, revalidate: 300 });
-  } catch {
-    return [];
-  }
+  return await coingeckoGet<Exchange[]>('exchanges', { per_page: 100 }, { ttl: 300, revalidate: 300 });
 }
 
 // Trust score color mapping

@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export const revalidate = 60;
 
 export default async function LosersPage() {
-  const coins = await getTopCoins(250);
+  const coins = await getTopCoins(250, { strict: true });
 
   // Sort by 24h change (ascending) and filter losers
   const losers = coins

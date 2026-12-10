@@ -19,8 +19,8 @@ export const revalidate = 60;
 
 export default async function TrendingPage() {
   const [trending, topCoins] = await Promise.all([
-    getTrending(),
-    getTopCoins(100),
+    getTrending({ strict: true }),
+    getTopCoins(100, { strict: true }),
   ]);
 
   // Create a map of coins for quick lookup

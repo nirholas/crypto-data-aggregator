@@ -1052,7 +1052,7 @@ export async function getTopCoins(limit = 50, opts?: StrictOption): Promise<Toke
  * Get trending coins
  * @returns Array of trending coins
  */
-export async function getTrending(): Promise<TrendingCoin[]> {
+export async function getTrending(opts?: StrictOption): Promise<TrendingCoin[]> {
   const cacheKey = 'trending';
   const cached = getCached<TrendingCoin[]>(cacheKey);
   if (cached) return cached.data;
@@ -1070,7 +1070,7 @@ export async function getTrending(): Promise<TrendingCoin[]> {
     return trending;
   } catch (error) {
     console.error('Error fetching trending:', error);
-    return [];
+    return recoverOrFail<TrendingCoin[]>(cacheKey, error, [], opts);
   }
 }
 

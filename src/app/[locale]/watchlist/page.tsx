@@ -65,7 +65,7 @@ export default function WatchlistPage() {
     try {
       setError(null);
       // Use getTopCoins and filter by watchlist
-      const allCoins = await getTopCoins(250);
+      const allCoins = await getTopCoins(250, { strict: true });
       const watchlistCoins = allCoins.filter(coin => watchlist.includes(coin.id));
       setCoins(watchlistCoins);
     } catch (err) {

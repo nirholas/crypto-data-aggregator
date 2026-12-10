@@ -6,6 +6,7 @@
 
 import Link from 'next/link';
 import { useEffect } from 'react';
+import { useRouteRetry } from '@/lib/use-route-retry';
 
 interface ErrorProps {
   error: Error & { digest?: string };
@@ -13,6 +14,8 @@ interface ErrorProps {
 }
 
 export default function CoinPageError({ error, reset }: ErrorProps) {
+  const retry = useRouteRetry(reset);
+
   useEffect(() => {
     // Log error to monitoring service
     console.error('Coin page error:', error);
@@ -51,7 +54,7 @@ export default function CoinPageError({ error, reset }: ErrorProps) {
 
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <button
-            onClick={() => reset()}
+            onClick={retry}
             className="px-6 py-3 bg-amber-500 hover:bg-amber-600 text-text-primary font-semibold rounded-xl transition-colors"
           >
             Try again
