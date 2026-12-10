@@ -14,7 +14,9 @@
  * Maps common ticker symbols to CoinGecko IDs
  * This is needed because CoinGecko uses different IDs than ticker symbols
  * 
- * Note: For coins not in this map, the symbol lowercase is used as fallback
+ * Every id was checked against CoinGecko's /coins/list. A symbol that is not
+ * in this map does not resolve here: `resolveCoinUrl` in `ticker-coins.ts` asks
+ * CoinGecko's search, and `getCoinUrl` links to the markets page.
  */
 const SYMBOL_TO_ID: Record<string, string> = {
   // Top 50 by market cap
@@ -71,7 +73,7 @@ const SYMBOL_TO_ID: Record<string, string> = {
   'XTZ': 'tezos',
   'FLOW': 'flow',
   'NEO': 'neo',
-  'SNX': 'synthetix-network-token',
+  'SNX': 'havven',
   'CHZ': 'chiliz',
   'KAVA': 'kava',
   'CAKE': 'pancakeswap-token',
@@ -96,7 +98,7 @@ const SYMBOL_TO_ID: Record<string, string> = {
   'STX': 'blockstack',
   'WLD': 'worldcoin-wld',
   'BLUR': 'blur',
-  'ORDI': 'ordi',
+  'ORDI': 'ordinals',
   'WOO': 'woo-network',
   'GMT': 'stepn',
   'APE': 'apecoin',
@@ -162,28 +164,57 @@ export function normalizeCoinId(identifier: string): string {
 // URL GENERATORS
 // =============================================================================
 
+/** CoinGecko id for a ticker symbol in the shared map, or undefined. */
+export function knownCoinIdForSymbol(symbol: string): string | undefined {
+  return SYMBOL_TO_ID[symbol.trim().toUpperCase()];
+}
+
+const KNOWN_COIN_IDS = new Set(Object.values(SYMBOL_TO_ID));
+
+/** Shape of a CoinGecko id: lowercase letters, digits, dots, underscores and hyphens. */
+const COIN_ID_SHAPE = /^[a-z0-9][a-z0-9._-]{0,99}$/;
+
+/** Where to send a reader when a coin cannot be resolved. */
+export const MARKETS_URL = '/markets';
+
+/**
+ * Link to a coin page for an id the caller already knows is a CoinGecko id
+ * (an alert stores one). Anything that is not shaped like an id links to the
+ * markets page.
+ */
+export function getCoinUrlForId(coinId: string): string {
+  return COIN_ID_SHAPE.test(coinId) ? `/coin/${coinId}` : MARKETS_URL;
+}
+
 /**
  * Get the URL for a coin page
- * 
+ *
+ * Coin pages are keyed by CoinGecko id, so a bare ticker would point at a page
+ * that does not exist. A symbol in the shared map or a known id resolves; any
+ * other input links to the markets page instead of guessing.
+ *
  * @param coinIdOrSymbol - CoinGecko ID (bitcoin), symbol (BTC), or name
- * @returns URL path like "/coin/bitcoin"
- * 
+ * @returns URL path like "/coin/bitcoin", or "/markets" when it cannot resolve
+ *
  * @example
  * getCoinUrl('bitcoin') // => '/coin/bitcoin'
  * getCoinUrl('BTC') // => '/coin/bitcoin'
  * getCoinUrl('Bitcoin') // => '/coin/bitcoin'
+ * getCoinUrl('NOTACOIN') // => '/markets'
  */
 export function getCoinUrl(coinIdOrSymbol: string): string {
-  const coinId = normalizeCoinId(coinIdOrSymbol);
-  return `/coin/${coinId}`;
+  const fromSymbol = knownCoinIdForSymbol(coinIdOrSymbol);
+  if (fromSymbol) return `/coin/${fromSymbol}`;
+  const normalized = normalizeCoinId(coinIdOrSymbol);
+  return KNOWN_COIN_IDS.has(normalized) ? `/coin/${normalized}` : MARKETS_URL;
 }
 
 /**
  * Get the URL for a coin's chart
  */
 export function getCoinChartUrl(coinIdOrSymbol: string): string {
-  const coinId = normalizeCoinId(coinIdOrSymbol);
-  return `/coin/${coinId}#chart`;
+  const url = getCoinUrl(coinIdOrSymbol);
+  return url === MARKETS_URL ? url : `${url}#chart`;
 }
 
 /**

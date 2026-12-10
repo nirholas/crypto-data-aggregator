@@ -7,7 +7,8 @@
  * @module lib/email
  */
 
-import { getCoinUrl } from '@/lib/urls';
+import { resolveCoinUrl } from '@/lib/ticker-coins';
+import { MARKETS_URL } from '@/lib/urls';
 
 // =============================================================================
 // TYPES
@@ -300,6 +301,8 @@ export async function sendPasswordResetEmail(email: string, token: string): Prom
 export interface PriceAlertData {
   coinName: string;
   coinSymbol: string;
+  /** CoinGecko id, when the alert stores one. Skips the symbol lookup. */
+  coinId?: string;
   currentPrice: number;
   targetPrice: number;
   condition: 'above' | 'below' | 'percent_up' | 'percent_down';
@@ -312,6 +315,9 @@ export async function sendPriceAlert(email: string, alert: PriceAlertData): Prom
   const emoji = alert.condition === 'above' || alert.condition === 'percent_up' ? '📈' : '📉';
   const direction = alert.condition === 'above' || alert.condition === 'percent_up' ? 'above' : 'below';
   
+  const coinPath = await resolveCoinUrl(alert.coinSymbol, alert.coinId);
+  const linkLabel = coinPath === MARKETS_URL ? 'Browse the Markets' : `View ${alert.coinSymbol} Details`;
+
   let conditionText = '';
   if (alert.condition === 'above' || alert.condition === 'below') {
     conditionText = `${alert.coinSymbol} is now ${direction} $${alert.targetPrice.toLocaleString()}`;
@@ -332,7 +338,7 @@ export async function sendPriceAlert(email: string, alert: PriceAlertData): Prom
     </div>
     
     <p style="text-align: center;">
-      <a href="${APP_URL}${getCoinUrl(alert.coinSymbol)}" class="button">View ${alert.coinSymbol} Details</a>
+      <a href="${APP_URL}${coinPath}" class="button">${linkLabel}</a>
     </p>
     
     <div class="divider"></div>
@@ -346,7 +352,7 @@ export async function sendPriceAlert(email: string, alert: PriceAlertData): Prom
     to: email,
     subject: `${emoji} ${alert.coinSymbol} Price Alert: $${alert.currentPrice.toLocaleString()}`,
     html,
-    text: `Price Alert: ${conditionText}\n\nCurrent price: $${alert.currentPrice.toLocaleString()}\n\nView details: ${APP_URL}${getCoinUrl(alert.coinSymbol)}`,
+    text: `Price Alert: ${conditionText}\n\nCurrent price: $${alert.currentPrice.toLocaleString()}\n\nView details: ${APP_URL}${coinPath}`,
     tags: [
       { name: 'type', value: 'alert' },
       { name: 'coin', value: alert.coinSymbol },

@@ -53,6 +53,7 @@ export async function sendPriceAlertEmail(
 
   const data = notification.data as {
     coin: string;
+    coinId?: string;
     symbol: string;
     price: number;
     change24h: number;
@@ -66,6 +67,7 @@ export async function sendPriceAlertEmail(
   const alertData: PriceAlertData = {
     coinName: data.coin,
     coinSymbol: data.symbol.toUpperCase(),
+    coinId: data.coinId,
     currentPrice: data.price,
     targetPrice: data.threshold,
     condition,

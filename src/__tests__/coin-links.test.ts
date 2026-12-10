@@ -52,13 +52,18 @@ describe('resolveTickerCoinIds', () => {
   it('maps a ticker to the id of the best-ranked coin with that exact symbol', async () => {
     coingeckoGet.mockResolvedValue({
       coins: [
-        { id: 'wrapped-btc-fake', symbol: 'BTC', market_cap_rank: null },
-        { id: 'bitcoin', symbol: 'BTC', market_cap_rank: 1 },
-        { id: 'bitcoin-cash', symbol: 'BCH', market_cap_rank: 20 },
+        { id: 'wrapped-myst-fake', symbol: 'MYST', market_cap_rank: null },
+        { id: 'mysterium', symbol: 'MYST', market_cap_rank: 1 },
+        { id: 'mystery-cash', symbol: 'MYC', market_cap_rank: 20 },
       ],
     });
-    expect(await resolveTickerCoinIds(['BTC'])).toEqual({ BTC: 'bitcoin' });
-    expect(coingeckoGet).toHaveBeenCalledWith('search', { query: 'BTC' }, expect.any(Object));
+    expect(await resolveTickerCoinIds(['MYST'])).toEqual({ MYST: 'mysterium' });
+    expect(coingeckoGet).toHaveBeenCalledWith('search', { query: 'MYST' }, expect.any(Object));
+  });
+
+  it('resolves a ticker in the shared symbol map without asking CoinGecko', async () => {
+    expect(await resolveTickerCoinIds(['BTC', 'eth'])).toEqual({ BTC: 'bitcoin', eth: 'ethereum' });
+    expect(coingeckoGet).not.toHaveBeenCalled();
   });
 
   it('leaves out tickers no coin matches', async () => {
@@ -70,7 +75,7 @@ describe('resolveTickerCoinIds', () => {
     coingeckoGet.mockImplementation(async () => {
       throw new Error('rate limited');
     });
-    expect(await resolveTickerCoinIds(['ETH', 'SOL'])).toEqual({});
+    expect(await resolveTickerCoinIds(['MYST', 'ZED'])).toEqual({});
   });
 
   it('ignores tickers that are not plain symbols', async () => {

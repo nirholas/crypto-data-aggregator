@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
 
     switch (type) {
       case 'price-alert': {
-        const { to, coinName, coinSymbol, currentPrice, targetPrice, condition, changePercent, alertId } = data;
+        const { to, coinName, coinSymbol, coinId, currentPrice, targetPrice, condition, changePercent, alertId } = data;
         
         if (!to || !coinSymbol || !currentPrice === undefined || !condition) {
           return NextResponse.json(
@@ -82,6 +82,7 @@ export async function POST(request: NextRequest) {
         const alertData: PriceAlertData = {
           coinName: coinName || coinSymbol,
           coinSymbol,
+          coinId: typeof coinId === 'string' ? coinId : undefined,
           currentPrice,
           targetPrice: targetPrice || currentPrice,
           condition,

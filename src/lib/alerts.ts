@@ -234,6 +234,7 @@ export async function checkPriceAlerts(): Promise<AlertNotification[]> {
           message,
           data: {
             coin: coin.name,
+            coinId: coin.id,
             symbol: coin.symbol,
             price: coin.current_price,
             change24h: coin.price_change_percentage_24h,
