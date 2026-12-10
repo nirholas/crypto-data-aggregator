@@ -167,7 +167,11 @@ export async function fetchFromSource<T>(options: FetchOptions): Promise<FetchRe
     }
     
     // All sources failed - throw generic error (no source info)
-    throw new DataSourceError('Data temporarily unavailable', 'SERVICE_UNAVAILABLE');
+    const failure = primaryError as { statusCode?: number; retryAfter?: number } | null;
+    throw new DataSourceError('Data temporarily unavailable', 'SERVICE_UNAVAILABLE', {
+      retryAfter: typeof failure?.retryAfter === 'number' ? failure.retryAfter : undefined,
+      notFound: failure?.statusCode === 404 || /^HTTP 404$/.test((primaryError as Error | null)?.message ?? ''),
+    });
   }
 }
 
@@ -243,11 +247,17 @@ function simpleHash(str: string): string {
 
 export class DataSourceError extends Error {
   code: string;
-  
-  constructor(message: string, code: string) {
+  /** Seconds until a retry is worth making, when the provider said so (HTTP 429 Retry-After). */
+  retryAfter?: number;
+  /** True when the primary provider answered 404: the id does not exist, retrying will not help. */
+  notFound: boolean;
+
+  constructor(message: string, code: string, opts: { retryAfter?: number; notFound?: boolean } = {}) {
     super(message);
     this.name = 'DataSourceError';
     this.code = code;
+    this.retryAfter = opts.retryAfter;
+    this.notFound = opts.notFound ?? false;
   }
 }
 
@@ -678,6 +688,7 @@ export async function searchCoins(query: string): Promise<SearchResult[]> {
  * Calculate volatility metrics for coins
  */
 export async function getVolatilityMetrics(coinIds: string[]): Promise<VolatilityMetrics[]> {
+  const failures: unknown[] = [];
   // Fetch historical data for volatility calculation
   const results = await Promise.all(
     coinIds.slice(0, 10).map(async (id) => {
@@ -714,13 +725,21 @@ export async function getVolatilityMetrics(coinIds: string[]): Promise<Volatilit
           beta: Math.round(beta * 100) / 100,
           riskLevel: getRiskLevel(volatility30d),
         };
-      } catch {
+      } catch (error) {
+        failures.push(error);
         return null;
       }
     })
   );
 
-  return results.filter((r): r is VolatilityMetrics => r !== null);
+  const metrics = results.filter((r): r is VolatilityMetrics => r !== null);
+  // Some coins failing is a partial answer. Every coin failing is an outage
+  // and must not look like an empty success.
+  if (metrics.length === 0 && failures.length > 0) {
+    throw failures.find((f) => f instanceof DataSourceError) ??
+      new DataSourceError('Data temporarily unavailable', 'SERVICE_UNAVAILABLE');
+  }
+  return metrics;
 }
 
 function calculateReturns(prices: number[]): number[] {

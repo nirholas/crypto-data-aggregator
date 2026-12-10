@@ -10,6 +10,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { hybridAuthMiddleware } from '@/lib/x402';
 import { getCoinMarkets, DataSourceError } from '@/lib/data-sources';
+import { unavailableInit } from '@/lib/v2-errors';
 import { validateQuery, coinsQuerySchema, validationErrorResponse } from '@/lib/api-schemas';
 import { createRequestContext, completeRequest, metrics } from '@/lib/monitoring';
 import { checkRateLimit, addRateLimitHeaders, rateLimitResponse } from '@/lib/rate-limit';
@@ -98,10 +99,9 @@ export async function GET(request: NextRequest) {
         code,
         requestId: ctx.requestId,
       },
-      { 
-        status: statusCode,
-        headers: SECURITY_HEADERS,
-      }
+      error instanceof DataSourceError
+        ? unavailableInit(error, SECURITY_HEADERS)
+        : { status: statusCode, headers: SECURITY_HEADERS }
     );
   }
 }

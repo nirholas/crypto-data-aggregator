@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { hybridAuthMiddleware } from '@/lib/x402';
 import { getCoinDetails, DataSourceError } from '@/lib/data-sources';
+import { isNotFound, unavailableInit } from '@/lib/v2-errors';
 
 const ENDPOINT = '/api/v2/coin';
 
@@ -52,6 +53,17 @@ export async function GET(
       { headers: SECURITY_HEADERS }
     );
   } catch (error) {
+    if (error instanceof DataSourceError && !isNotFound(error)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: error.message,
+          code: 'SERVICE_UNAVAILABLE',
+        },
+        unavailableInit(error, SECURITY_HEADERS)
+      );
+    }
+
     const message = error instanceof DataSourceError 
       ? error.message 
       : 'Coin not found or unavailable';

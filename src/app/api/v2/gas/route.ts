@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { hybridAuthMiddleware } from '@/lib/x402';
 import { getGasPrices, DataSourceError } from '@/lib/data-sources';
+import { unavailableInit } from '@/lib/v2-errors';
 import { checkRateLimit, addRateLimitHeaders, rateLimitResponse } from '@/lib/rate-limit';
 
 const ENDPOINT = '/api/v2/gas';
@@ -81,7 +82,7 @@ export async function GET(request: NextRequest) {
         error: message,
         code: 'SERVICE_UNAVAILABLE',
       },
-      { status: 503, headers: SECURITY_HEADERS }
+      unavailableInit(error, SECURITY_HEADERS)
     );
   }
 }

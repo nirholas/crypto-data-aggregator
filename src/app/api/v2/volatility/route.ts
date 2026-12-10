@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { hybridAuthMiddleware } from '@/lib/x402';
 import { getVolatilityMetrics, DataSourceError } from '@/lib/data-sources';
+import { unavailableInit } from '@/lib/v2-errors';
 import { validateQuery, volatilityQuerySchema, validationErrorResponse } from '@/lib/api-schemas';
 import { createRequestContext, completeRequest } from '@/lib/monitoring';
 import { checkRateLimit, addRateLimitHeaders, rateLimitResponse } from '@/lib/rate-limit';
@@ -104,7 +105,7 @@ export async function GET(request: NextRequest) {
         code: 'SERVICE_UNAVAILABLE',
         requestId: ctx.requestId,
       },
-      { status: 503, headers: SECURITY_HEADERS }
+      unavailableInit(error, SECURITY_HEADERS)
     );
   }
 }
