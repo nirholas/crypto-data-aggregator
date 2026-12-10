@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDerivativesTickers, DerivativeTicker } from '@/lib/market-data';
+import { isUpstreamUnavailable, marketUnavailableResponse } from '@/lib/market-route-errors';
 
 export const runtime = 'edge';
 export const revalidate = 120;
@@ -14,9 +15,9 @@ export const revalidate = 120;
  */
 export async function GET(
   _request: NextRequest
-): Promise<NextResponse<DerivativeTicker[] | { error: string; message: string }>> {
+): Promise<NextResponse<DerivativeTicker[] | { error: string; message: string }> | Response> {
   try {
-    const data = await getDerivativesTickers();
+    const data = await getDerivativesTickers({ strict: true });
     
     return NextResponse.json(data, {
       headers: {
@@ -26,8 +27,9 @@ export async function GET(
     });
   } catch (error) {
     console.error('Error in derivatives route:', error);
+    if (isUpstreamUnavailable(error)) return marketUnavailableResponse(error);
     return NextResponse.json(
-      { error: 'Failed to fetch derivatives data', message: String(error) },
+      { error: 'Request failed', message: String(error) },
       { status: 500 }
     );
   }

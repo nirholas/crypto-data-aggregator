@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { compareCoins, CompareData } from '@/lib/market-data';
+import { isUpstreamUnavailable, marketUnavailableResponse } from '@/lib/market-route-errors';
 
 export const runtime = 'edge';
 export const revalidate = 30;
@@ -18,7 +19,7 @@ export const revalidate = 30;
  */
 export async function GET(
   request: NextRequest
-): Promise<NextResponse<CompareData | { error: string; message: string }>> {
+): Promise<NextResponse<CompareData | { error: string; message: string }> | Response> {
   const searchParams = request.nextUrl.searchParams;
   const idsParam = searchParams.get('ids') || '';
   
@@ -49,7 +50,7 @@ export async function GET(
   }
   
   try {
-    const data = await compareCoins(coinIds);
+    const data = await compareCoins(coinIds, { strict: true });
     
     return NextResponse.json(data, {
       headers: {
@@ -59,8 +60,9 @@ export async function GET(
     });
   } catch (error) {
     console.error('Error in compare route:', error);
+    if (isUpstreamUnavailable(error)) return marketUnavailableResponse(error);
     return NextResponse.json(
-      { error: 'Comparison failed', message: String(error) },
+      { error: 'Request failed', message: String(error) },
       { status: 500 }
     );
   }

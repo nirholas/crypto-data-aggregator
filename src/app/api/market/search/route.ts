@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { searchCoins, SearchResult } from '@/lib/market-data';
+import { isUpstreamUnavailable, marketUnavailableResponse } from '@/lib/market-route-errors';
 
 export const runtime = 'edge';
 export const revalidate = 300;
@@ -18,7 +19,7 @@ export const revalidate = 300;
  */
 export async function GET(
   request: NextRequest
-): Promise<NextResponse<SearchResult | { error: string; message: string }>> {
+): Promise<NextResponse<SearchResult | { error: string; message: string }> | Response> {
   const searchParams = request.nextUrl.searchParams;
   const query = searchParams.get('q') || '';
   
@@ -30,7 +31,7 @@ export async function GET(
   }
   
   try {
-    const data = await searchCoins(query);
+    const data = await searchCoins(query, { strict: true });
     
     return NextResponse.json(data, {
       headers: {
@@ -40,8 +41,9 @@ export async function GET(
     });
   } catch (error) {
     console.error('Error in search route:', error);
+    if (isUpstreamUnavailable(error)) return marketUnavailableResponse(error);
     return NextResponse.json(
-      { error: 'Search failed', message: String(error) },
+      { error: 'Request failed', message: String(error) },
       { status: 500 }
     );
   }

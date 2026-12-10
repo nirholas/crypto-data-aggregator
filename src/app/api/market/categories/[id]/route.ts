@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCategoryCoins, TokenPrice } from '@/lib/market-data';
+import { isUpstreamUnavailable, marketUnavailableResponse } from '@/lib/market-route-errors';
 
 export const runtime = 'edge';
 export const revalidate = 300;
@@ -24,7 +25,7 @@ interface RouteParams {
 export async function GET(
   request: NextRequest,
   { params }: RouteParams
-): Promise<NextResponse<TokenPrice[] | { error: string; message: string }>> {
+): Promise<NextResponse<TokenPrice[] | { error: string; message: string }> | Response> {
   const { id } = await params;
   const searchParams = request.nextUrl.searchParams;
   
@@ -57,7 +58,7 @@ export async function GET(
   }
   
   try {
-    const data = await getCategoryCoins(id, perPage, page);
+    const data = await getCategoryCoins(id, perPage, page, { strict: true });
     
     return NextResponse.json(data, {
       headers: {
@@ -67,8 +68,9 @@ export async function GET(
     });
   } catch (error) {
     console.error('Error in category coins route:', error);
+    if (isUpstreamUnavailable(error)) return marketUnavailableResponse(error);
     return NextResponse.json(
-      { error: 'Failed to fetch category coins', message: String(error) },
+      { error: 'Request failed', message: String(error) },
       { status: 500 }
     );
   }

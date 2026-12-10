@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getGlobalDeFiData, GlobalDeFi } from '@/lib/market-data';
+import { isUpstreamUnavailable, marketUnavailableResponse } from '@/lib/market-route-errors';
 
 export const runtime = 'edge';
 export const revalidate = 300;
@@ -14,9 +15,9 @@ export const revalidate = 300;
  */
 export async function GET(
   _request: NextRequest
-): Promise<NextResponse<GlobalDeFi | { error: string; message: string }>> {
+): Promise<NextResponse<GlobalDeFi | { error: string; message: string }> | Response> {
   try {
-    const data = await getGlobalDeFiData();
+    const data = await getGlobalDeFiData({ strict: true });
     
     if (!data) {
       return NextResponse.json(
@@ -33,8 +34,9 @@ export async function GET(
     });
   } catch (error) {
     console.error('Error in DeFi route:', error);
+    if (isUpstreamUnavailable(error)) return marketUnavailableResponse(error);
     return NextResponse.json(
-      { error: 'Failed to fetch DeFi data', message: String(error) },
+      { error: 'Request failed', message: String(error) },
       { status: 500 }
     );
   }

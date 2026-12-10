@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCoinTickers, TickerData } from '@/lib/market-data';
+import { isUpstreamUnavailable, marketUnavailableResponse, upstreamStatus } from '@/lib/market-route-errors';
 
 export const runtime = 'edge';
 export const revalidate = 120;
@@ -23,7 +24,7 @@ interface RouteParams {
 export async function GET(
   request: NextRequest,
   { params }: RouteParams
-): Promise<NextResponse<TickerData | { error: string; message: string }>> {
+): Promise<NextResponse<TickerData | { error: string; message: string }> | Response> {
   const { coinId } = await params;
   const searchParams = request.nextUrl.searchParams;
   
@@ -38,7 +39,7 @@ export async function GET(
   }
   
   try {
-    const data = await getCoinTickers(coinId, page);
+    const data = await getCoinTickers(coinId, page, { strict: true });
     
     return NextResponse.json(data, {
       headers: {
@@ -48,8 +49,15 @@ export async function GET(
     });
   } catch (error) {
     console.error('Error in tickers route:', error);
+    if (upstreamStatus(error) === 404) {
+      return NextResponse.json(
+        { error: 'Not found', message: `No upstream data for "${coinId}"` },
+        { status: 404 }
+      );
+    }
+    if (isUpstreamUnavailable(error)) return marketUnavailableResponse(error);
     return NextResponse.json(
-      { error: 'Failed to fetch ticker data', message: String(error) },
+      { error: 'Request failed', message: String(error) },
       { status: 500 }
     );
   }

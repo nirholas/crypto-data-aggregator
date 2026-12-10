@@ -1407,7 +1407,8 @@ export async function getOHLC(
  */
 export async function getHistoricalPrice(
   coinId: string,
-  date: string
+  date: string,
+  opts?: StrictOption
 ): Promise<HistoricalSnapshot | null> {
   const cacheKey = `historical-snapshot-${coinId}-${date}`;
 
@@ -1429,7 +1430,7 @@ export async function getHistoricalPrice(
     return data;
   } catch (error) {
     console.error('Error fetching historical price:', error);
-    return null;
+    return recoverOrFail<HistoricalSnapshot | null>(cacheKey, error, null, opts);
   }
 }
 
@@ -1443,7 +1444,11 @@ export async function getHistoricalPrice(
  * @param page - Page number for pagination
  * @returns Ticker data with exchange information
  */
-export async function getCoinTickers(coinId: string, page: number = 1): Promise<TickerData> {
+export async function getCoinTickers(
+  coinId: string,
+  page: number = 1,
+  opts?: StrictOption
+): Promise<TickerData> {
   const cacheKey = `tickers-${coinId}-${page}`;
 
   const cached = getCached<TickerData>(cacheKey);
@@ -1463,7 +1468,7 @@ export async function getCoinTickers(coinId: string, page: number = 1): Promise<
     return data;
   } catch (error) {
     console.error('Error fetching coin tickers:', error);
-    return { name: coinId, tickers: [] };
+    return recoverOrFail<TickerData>(cacheKey, error, { name: coinId, tickers: [] }, opts);
   }
 }
 
@@ -1506,7 +1511,10 @@ export async function getExchanges(
  * @param exchangeId - CoinGecko exchange ID
  * @returns Detailed exchange information
  */
-export async function getExchangeDetails(exchangeId: string): Promise<ExchangeDetails | null> {
+export async function getExchangeDetails(
+  exchangeId: string,
+  opts?: StrictOption
+): Promise<ExchangeDetails | null> {
   const cacheKey = `exchange-${exchangeId}`;
 
   const cached = getCached<ExchangeDetails>(cacheKey);
@@ -1524,7 +1532,7 @@ export async function getExchangeDetails(exchangeId: string): Promise<ExchangeDe
     return data;
   } catch (error) {
     console.error('Error fetching exchange details:', error);
-    return null;
+    return recoverOrFail<ExchangeDetails | null>(cacheKey, error, null, opts);
   }
 }
 
@@ -1536,7 +1544,7 @@ export async function getExchangeDetails(exchangeId: string): Promise<ExchangeDe
  * Get list of all coin categories (DeFi, Gaming, L1, L2, etc.)
  * @returns Array of categories with market data
  */
-export async function getCategories(): Promise<Category[]> {
+export async function getCategories(opts?: StrictOption): Promise<Category[]> {
   const cacheKey = 'categories';
 
   const cached = getCached<Category[]>(cacheKey);
@@ -1554,7 +1562,7 @@ export async function getCategories(): Promise<Category[]> {
     return data;
   } catch (error) {
     console.error('Error fetching categories:', error);
-    return [];
+    return recoverOrFail<Category[]>(cacheKey, error, [], opts);
   }
 }
 
@@ -1568,7 +1576,8 @@ export async function getCategories(): Promise<Category[]> {
 export async function getCategoryCoins(
   categoryId: string,
   perPage: number = 100,
-  page: number = 1
+  page: number = 1,
+  opts?: StrictOption
 ): Promise<TokenPrice[]> {
   const cacheKey = `category-coins-${categoryId}-${perPage}-${page}`;
 
@@ -1589,7 +1598,7 @@ export async function getCategoryCoins(
     return data;
   } catch (error) {
     console.error('Error fetching category coins:', error);
-    return [];
+    return recoverOrFail<TokenPrice[]>(cacheKey, error, [], opts);
   }
 }
 
@@ -1602,7 +1611,7 @@ export async function getCategoryCoins(
  * @param query - Search query string
  * @returns Search results across different asset types
  */
-export async function searchCoins(query: string): Promise<SearchResult> {
+export async function searchCoins(query: string, opts?: StrictOption): Promise<SearchResult> {
   if (!query || query.length < 2) {
     return { coins: [], exchanges: [], categories: [], nfts: [] };
   }
@@ -1626,7 +1635,12 @@ export async function searchCoins(query: string): Promise<SearchResult> {
     return data;
   } catch (error) {
     console.error('Error searching coins:', error);
-    return { coins: [], exchanges: [], categories: [], nfts: [] };
+    return recoverOrFail<SearchResult>(
+      cacheKey,
+      error,
+      { coins: [], exchanges: [], categories: [], nfts: [] },
+      opts
+    );
   }
 }
 
@@ -1635,7 +1649,7 @@ export async function searchCoins(query: string): Promise<SearchResult> {
  * @param coinIds - Array of CoinGecko coin IDs (max 25)
  * @returns Comparison data for all coins
  */
-export async function compareCoins(coinIds: string[]): Promise<CompareData> {
+export async function compareCoins(coinIds: string[], opts?: StrictOption): Promise<CompareData> {
   if (coinIds.length === 0) {
     return { coins: [], comparison_date: new Date().toISOString() };
   }
@@ -1689,7 +1703,12 @@ export async function compareCoins(coinIds: string[]): Promise<CompareData> {
     return result;
   } catch (error) {
     console.error('Error comparing coins:', error);
-    return { coins: [], comparison_date: new Date().toISOString() };
+    return recoverOrFail<CompareData>(
+      cacheKey,
+      error,
+      { coins: [], comparison_date: new Date().toISOString() },
+      opts
+    );
   }
 }
 
@@ -1697,7 +1716,7 @@ export async function compareCoins(coinIds: string[]): Promise<CompareData> {
  * Get list of all coins (for autocomplete)
  * @returns Array of all coins with basic info
  */
-export async function getCoinsList(): Promise<CoinListItem[]> {
+export async function getCoinsList(opts?: StrictOption): Promise<CoinListItem[]> {
   const cacheKey = 'coins-list';
 
   const cached = getCached<CoinListItem[]>(cacheKey);
@@ -1715,7 +1734,7 @@ export async function getCoinsList(): Promise<CoinListItem[]> {
     return data;
   } catch (error) {
     console.error('Error fetching coins list:', error);
-    return [];
+    return recoverOrFail<CoinListItem[]>(cacheKey, error, [], opts);
   }
 }
 
@@ -1728,7 +1747,10 @@ export async function getCoinsList(): Promise<CoinListItem[]> {
  * @param coinId - CoinGecko coin ID
  * @returns Developer data including commits, forks, stars
  */
-export async function getCoinDeveloperData(coinId: string): Promise<DeveloperData | null> {
+export async function getCoinDeveloperData(
+  coinId: string,
+  opts?: StrictOption
+): Promise<DeveloperData | null> {
   const cacheKey = `developer-${coinId}`;
 
   const cached = getCached<DeveloperData>(cacheKey);
@@ -1761,7 +1783,7 @@ export async function getCoinDeveloperData(coinId: string): Promise<DeveloperDat
     return developerData;
   } catch (error) {
     console.error('Error fetching developer data:', error);
-    return null;
+    return recoverOrFail<DeveloperData | null>(cacheKey, error, null, opts);
   }
 }
 
@@ -1770,7 +1792,10 @@ export async function getCoinDeveloperData(coinId: string): Promise<DeveloperDat
  * @param coinId - CoinGecko coin ID
  * @returns Community data including Twitter, Reddit, Telegram stats
  */
-export async function getCoinCommunityData(coinId: string): Promise<CommunityData | null> {
+export async function getCoinCommunityData(
+  coinId: string,
+  opts?: StrictOption
+): Promise<CommunityData | null> {
   const cacheKey = `community-${coinId}`;
 
   const cached = getCached<CommunityData>(cacheKey);
@@ -1800,7 +1825,7 @@ export async function getCoinCommunityData(coinId: string): Promise<CommunityDat
     return communityData;
   } catch (error) {
     console.error('Error fetching community data:', error);
-    return null;
+    return recoverOrFail<CommunityData | null>(cacheKey, error, null, opts);
   }
 }
 
@@ -1812,7 +1837,7 @@ export async function getCoinCommunityData(coinId: string): Promise<CommunityDat
  * Get global DeFi market statistics
  * @returns Global DeFi market data
  */
-export async function getGlobalDeFiData(): Promise<GlobalDeFi | null> {
+export async function getGlobalDeFiData(opts?: StrictOption): Promise<GlobalDeFi | null> {
   const cacheKey = 'global-defi';
 
   const cached = getCached<GlobalDeFi>(cacheKey);
@@ -1830,7 +1855,7 @@ export async function getGlobalDeFiData(): Promise<GlobalDeFi | null> {
     return data;
   } catch (error) {
     console.error('Error fetching global DeFi data:', error);
-    return null;
+    return recoverOrFail<GlobalDeFi | null>(cacheKey, error, null, opts);
   }
 }
 
@@ -1842,7 +1867,7 @@ export async function getGlobalDeFiData(): Promise<GlobalDeFi | null> {
  * Get derivatives market tickers (futures, perpetuals)
  * @returns Array of derivatives tickers
  */
-export async function getDerivativesTickers(): Promise<DerivativeTicker[]> {
+export async function getDerivativesTickers(opts?: StrictOption): Promise<DerivativeTicker[]> {
   const cacheKey = 'derivatives-tickers';
 
   const cached = getCached<DerivativeTicker[]>(cacheKey);
@@ -1860,7 +1885,7 @@ export async function getDerivativesTickers(): Promise<DerivativeTicker[]> {
     return data;
   } catch (error) {
     console.error('Error fetching derivatives tickers:', error);
-    return [];
+    return recoverOrFail<DerivativeTicker[]>(cacheKey, error, [], opts);
   }
 }
 

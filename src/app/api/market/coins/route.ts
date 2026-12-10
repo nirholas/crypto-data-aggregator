@@ -38,7 +38,7 @@ export async function GET(
   try {
     if (type === 'list') {
       // Return full coins list for autocomplete
-      const coins = await getCoinsList();
+      const coins = await getCoinsList({ strict: true });
       
       return NextResponse.json(
         { coins, total: coins.length },

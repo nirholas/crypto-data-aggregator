@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getExchangeDetails, ExchangeDetails } from '@/lib/market-data';
+import { isUpstreamUnavailable, marketUnavailableResponse, upstreamStatus } from '@/lib/market-route-errors';
 
 export const runtime = 'edge';
 export const revalidate = 120;
@@ -20,7 +21,7 @@ interface RouteParams {
 export async function GET(
   _request: NextRequest,
   { params }: RouteParams
-): Promise<NextResponse<ExchangeDetails | { error: string; message: string }>> {
+): Promise<NextResponse<ExchangeDetails | { error: string; message: string }> | Response> {
   const { id } = await params;
   
   if (!id) {
@@ -31,7 +32,7 @@ export async function GET(
   }
   
   try {
-    const data = await getExchangeDetails(id);
+    const data = await getExchangeDetails(id, { strict: true });
     
     if (!data) {
       return NextResponse.json(
@@ -48,8 +49,15 @@ export async function GET(
     });
   } catch (error) {
     console.error('Error in exchange details route:', error);
+    if (upstreamStatus(error) === 404) {
+      return NextResponse.json(
+        { error: 'Not found', message: `No upstream data for "${id}"` },
+        { status: 404 }
+      );
+    }
+    if (isUpstreamUnavailable(error)) return marketUnavailableResponse(error);
     return NextResponse.json(
-      { error: 'Failed to fetch exchange details', message: String(error) },
+      { error: 'Request failed', message: String(error) },
       { status: 500 }
     );
   }

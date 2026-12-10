@@ -5,6 +5,7 @@ import {
   DeveloperData,
   CommunityData
 } from '@/lib/market-data';
+import { isUpstreamUnavailable, marketUnavailableResponse, upstreamStatus } from '@/lib/market-route-errors';
 
 export const runtime = 'edge';
 export const revalidate = 1800;
@@ -34,7 +35,7 @@ interface CoinSocialData {
 export async function GET(
   request: NextRequest,
   { params }: RouteParams
-): Promise<NextResponse<CoinSocialData | DeveloperData | CommunityData | { error: string; message: string }>> {
+): Promise<NextResponse<CoinSocialData | DeveloperData | CommunityData | { error: string; message: string }> | Response> {
   const { coinId } = await params;
   const searchParams = request.nextUrl.searchParams;
   const type = searchParams.get('type') || 'all';
@@ -48,7 +49,7 @@ export async function GET(
   
   try {
     if (type === 'developer') {
-      const data = await getCoinDeveloperData(coinId);
+      const data = await getCoinDeveloperData(coinId, { strict: true });
       
       if (!data) {
         return NextResponse.json(
@@ -66,7 +67,7 @@ export async function GET(
     }
     
     if (type === 'community') {
-      const data = await getCoinCommunityData(coinId);
+      const data = await getCoinCommunityData(coinId, { strict: true });
       
       if (!data) {
         return NextResponse.json(
@@ -85,8 +86,8 @@ export async function GET(
     
     // Default: fetch both
     const [developer, community] = await Promise.all([
-      getCoinDeveloperData(coinId),
-      getCoinCommunityData(coinId),
+      getCoinDeveloperData(coinId, { strict: true }),
+      getCoinCommunityData(coinId, { strict: true }),
     ]);
     
     return NextResponse.json(
@@ -100,8 +101,15 @@ export async function GET(
     );
   } catch (error) {
     console.error('Error in social route:', error);
+    if (upstreamStatus(error) === 404) {
+      return NextResponse.json(
+        { error: 'Not found', message: `No upstream data for "${coinId}"` },
+        { status: 404 }
+      );
+    }
+    if (isUpstreamUnavailable(error)) return marketUnavailableResponse(error);
     return NextResponse.json(
-      { error: 'Failed to fetch social data', message: String(error) },
+      { error: 'Request failed', message: String(error) },
       { status: 500 }
     );
   }

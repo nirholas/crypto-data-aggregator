@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getHistoricalPrice, HistoricalSnapshot } from '@/lib/market-data';
+import { isUpstreamUnavailable, marketUnavailableResponse, upstreamStatus } from '@/lib/market-route-errors';
 
 export const runtime = 'edge';
 export const revalidate = 86400; // 24 hours - historical data doesn't change
@@ -23,7 +24,7 @@ interface RouteParams {
 export async function GET(
   request: NextRequest,
   { params }: RouteParams
-): Promise<NextResponse<HistoricalSnapshot | { error: string; message: string }>> {
+): Promise<NextResponse<HistoricalSnapshot | { error: string; message: string }> | Response> {
   const { coinId } = await params;
   const searchParams = request.nextUrl.searchParams;
   const date = searchParams.get('date');
@@ -65,7 +66,7 @@ export async function GET(
   }
   
   try {
-    const data = await getHistoricalPrice(coinId, date);
+    const data = await getHistoricalPrice(coinId, date, { strict: true });
     
     if (!data) {
       return NextResponse.json(
@@ -83,8 +84,15 @@ export async function GET(
     });
   } catch (error) {
     console.error('Error in snapshot route:', error);
+    if (upstreamStatus(error) === 404) {
+      return NextResponse.json(
+        { error: 'Not found', message: `No upstream data for "${coinId}"` },
+        { status: 404 }
+      );
+    }
+    if (isUpstreamUnavailable(error)) return marketUnavailableResponse(error);
     return NextResponse.json(
-      { error: 'Failed to fetch snapshot', message: String(error) },
+      { error: 'Request failed', message: String(error) },
       { status: 500 }
     );
   }
