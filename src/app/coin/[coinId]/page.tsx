@@ -54,7 +54,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { coinId } = await params;
 
   try {
-    const coinData = await getCoinDetails(coinId);
+    const coinData = await getCoinDetails(coinId, { strict: true });
 
     if (!coinData) {
       return {
@@ -205,7 +205,7 @@ export default async function CoinPage({ params, searchParams }: Props) {
   // Fetch all data in parallel for performance
   const [coinData, tickersData, ohlcData, developerData, communityData, newsData] =
     await Promise.all([
-      getCoinDetails(coinId) as Promise<CoinData | null>,
+      getCoinDetails(coinId, { strict: true }) as Promise<CoinData | null>,
       getCoinTickers(coinId, 1).catch(() => ({ name: coinId, tickers: [] as Ticker[] })),
       getOHLC(coinId, 30).catch(() => [] as OHLCData[]),
       getCoinDeveloperData(coinId).catch(() => null as DeveloperData | null),

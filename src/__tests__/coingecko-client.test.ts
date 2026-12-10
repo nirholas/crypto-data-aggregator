@@ -163,3 +163,45 @@ describe('marketUnavailableResponse', () => {
     expect(Number(res.headers.get('Retry-After'))).toBeGreaterThan(0);
   });
 });
+
+describe('getCoinDetails', () => {
+  it('returns null for a coin the upstream says does not exist (404)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{"error":"coin not found"}', { status: 404 })));
+    const { getCoinDetails } = await loadMarketData();
+    expect(await getCoinDetails('no-such-coin', { strict: true })).toBeNull();
+  });
+
+  it('strict mode throws, not null, when the upstream is rate limited, so a real coin is never reported as missing', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 429 })));
+    const { getCoinDetails, MarketDataError } = await loadMarketData();
+    const err = await getCoinDetails('bitcoin', { strict: true }).catch((e) => e);
+    expect(err).toBeInstanceOf(MarketDataError);
+    expect(err.statusCode).toBe(429);
+  });
+
+  it('strict mode throws on an upstream 500', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 500 })));
+    const { getCoinDetails, MarketDataError } = await loadMarketData();
+    await expect(getCoinDetails('ethereum', { strict: true })).rejects.toBeInstanceOf(MarketDataError);
+  });
+
+  it('keeps returning null on failure for non-strict callers', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 500 })));
+    const { getCoinDetails } = await loadMarketData();
+    expect(await getCoinDetails('solana')).toBeNull();
+  });
+
+  it('serves the last good details when the upstream later fails', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-10T10:00:00Z'));
+    const good = { id: 'bitcoin', name: 'Bitcoin' };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce(jsonResponse(good)).mockResolvedValue(new Response('{}', { status: 500 }))
+    );
+    const { getCoinDetails } = await loadMarketData();
+    expect(await getCoinDetails('bitcoin', { strict: true })).toEqual(good);
+    vi.setSystemTime(new Date('2026-12-10T11:00:00Z'));
+    expect(await getCoinDetails('bitcoin', { strict: true })).toEqual(good);
+  });
+});

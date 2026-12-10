@@ -1034,7 +1034,9 @@ export async function getPricesForCoins(
  * @param coinId - CoinGecko coin ID
  * @returns Detailed coin information
  */
-export async function getCoinDetails(coinId: string) {
+// The upstream payload is large and loosely typed; callers narrow it themselves.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function getCoinDetails(coinId: string, opts?: StrictOption): Promise<any> {
   const cacheKey = `coin-${coinId}`;
   const cached = getCached<Record<string, unknown>>(cacheKey);
   if (cached) return cached.data;
@@ -1044,8 +1046,13 @@ export async function getCoinDetails(coinId: string) {
       `${COINGECKO_BASE}/coins/${coinId}?localization=false&tickers=false&community_data=false&developer_data=false`
     );
 
+    // The upstream answers 404 only for an id that does not exist.
+    if (response.status === 404) {
+      return null;
+    }
+
     if (!response.ok) {
-      throw new Error('Failed to fetch coin details');
+      throw new MarketDataError('Failed to fetch coin details', response.status);
     }
 
     const data = await response.json();
@@ -1053,7 +1060,7 @@ export async function getCoinDetails(coinId: string) {
     return data;
   } catch (error) {
     console.error('Error fetching coin details:', error);
-    return null;
+    return recoverOrFail<Record<string, unknown> | null>(cacheKey, error, null, opts);
   }
 }
 

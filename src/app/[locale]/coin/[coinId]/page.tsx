@@ -56,11 +56,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const canonicalUrl = `${BASE_URL}/en/coin/${coinId}`;
   
   try {
-    const coinData = await getCoinDetails(coinId);
+    const coinData = await getCoinDetails(coinId, { strict: true });
     
     if (!coinData) {
       return {
-        title: 'Coin Not Found | Free Crypto News',
+        title: 'Coin Not Found | Crypto Data Aggregator',
         description: 'The requested cryptocurrency could not be found.',
       };
     }
@@ -74,7 +74,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const ogImageUrl = `${BASE_URL}/api/og/coin?name=${encodeURIComponent(name)}&symbol=${encodeURIComponent(symbol)}&price=${encodeURIComponent(formatPrice(price))}&change=${encodeURIComponent(formatPercent(change24h))}`;
 
     return {
-      title: `${name} (${symbol}) Price, Chart & Market Cap | Free Crypto News`,
+      title: `${name} (${symbol}) Price, Chart & Market Cap | Crypto Data Aggregator`,
       description: `Get ${name} (${symbol}) price, market cap, trading volume, chart, and info. ${name} is currently trading at ${formatPrice(price)} with a ${formatPercent(change24h)} change in 24h.`,
       keywords: [name.toLowerCase(), symbol.toLowerCase(), `${symbol} price`, `${name} news`, 'cryptocurrency', 'crypto'],
       openGraph: {
@@ -109,7 +109,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   } catch {
     const meta = coinMeta[coinId];
     return {
-      title: `${meta?.name || coinId} Price & News | Free Crypto News`,
+      title: `${meta?.name || coinId} Price & News | Crypto Data Aggregator`,
       description: `Latest ${meta?.name || coinId} news, price, and market data.`,
       alternates: {
         canonical: canonicalUrl,
@@ -190,7 +190,7 @@ export default async function CoinPage({ params, searchParams }: Props) {
 
   // Fetch all data in parallel for performance
   const [coinData, tickersData, ohlcData, developerData, communityData, newsData] = await Promise.all([
-    getCoinDetails(coinId) as Promise<CoinData | null>,
+    getCoinDetails(coinId, { strict: true }) as Promise<CoinData | null>,
     getCoinTickers(coinId, 1).catch(() => ({ name: coinId, tickers: [] as Ticker[] })),
     getOHLC(coinId, 30).catch(() => [] as OHLCData[]),
     getCoinDeveloperData(coinId).catch(() => null as DeveloperData | null),
