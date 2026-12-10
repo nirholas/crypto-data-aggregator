@@ -1,18 +1,95 @@
-# crypto-data-aggregator
+# Crypto Data Aggregator
 
-> Real-time cryptocurrency market data aggregator. Track 10,000+ coins, monitor 200+ DeFi protocols, manage portfolios, set price alerts, and analyze market sentiment, all in one place.
+> Crypto Data Aggregator is a Next.js web app and REST API that serves real-time cryptocurrency prices, DeFi analytics, crypto news, market sentiment, portfolio tracking and price alerts, with an MCP server for AI agents.
 
-## Overview
+This file is the extended context for language models. The short index is at https://crypto-data-aggregator.modelcontextprotocol.name/llms.txt.
 
-crypto-data-aggregator is an open-source project by nirholas. Real-time cryptocurrency market data aggregator. Track 10,000+ coins, monitor 200+ DeFi protocols, manage portfolios, set price alerts, and analyze market sentiment, all in one place.
+## What it is
 
-## Repository
+- A web dashboard (markets, DeFi, sentiment, trending topics, portfolio, watchlist, screener, price alerts) at https://crypto-data-aggregator.modelcontextprotocol.name, translated into 18 languages (en, es, fr, de, pt, ja, zh-CN, zh-TW, ko, ar, ru, it, nl, pl, tr, vi, th, id).
+- A REST API under `/api/` that returns JSON.
+- A hosted MCP server and a stdio news MCP server (see the MCP section).
+- Built with Next.js 16, React 19 and TypeScript. Source: https://github.com/nirholas/crypto-data-aggregator
+- Market data comes from public sources, mainly CoinGecko (prices, market caps, history, OHLC) and DeFiLlama (DeFi TVL). The data sources document also lists Alternative.me (Fear and Greed Index), CryptoCompare, Blockchain.com, Messari, CoinGlass, GoPlus Labs, Etherscan, Mempool.space and Blockstream. News comes from crypto news RSS feeds. Upstream rate limits apply: when an upstream returns HTTP 429 an endpoint can return an empty list or an error until the upstream recovers.
 
-- URL: https://github.com/nirholas/crypto-data-aggregator
-- Language: TypeScript
-- License: MIT
-- Author: nirholas
+## License
 
-## Contributing
+The source code is proprietary, all rights reserved (see LICENSE in the repository). It is not an open-source or MIT-licensed project. The hosted site and API can be used under the access rules below.
 
-Contributions are welcome. See CONTRIBUTING.md for guidelines.
+## Access rules
+
+| Surface | Access |
+|---|---|
+| `/api/market/*`, `/api/health`, news endpoints | No key needed. |
+| `/api/v1/*`, `/api/v2/*` | API key required: `X-API-Key` header or `api_key` query parameter. Without one the response is 401 "API key required". Public exceptions: `/api/v2`, `/api/v2/health`, `/api/v2/openapi.json` and `GET /api/v2/graphql`. |
+| `/api/premium/*` | API key or x402 payment (header `PAYMENT-SIGNATURE`). |
+
+Get a free key with `POST /api/register` and a JSON body `{"email": "you@example.com"}`. The key is shown once.
+
+| Tier | Price | Limits |
+|---|---|---|
+| Free | $0 | 100 requests per day, 10 per minute |
+| Pro | $29 per month | 10,000 requests per day, 100 per minute |
+| Enterprise | $99 per month | Unlimited per day, 1,000 per minute |
+
+The v1 API is deprecated: responses carry `Deprecation` and `Sunset` headers (sunset date 2026-07-25). Use v2 for new work.
+
+## x402 payments
+
+x402 is the HTTP 402 Payment Required micropayment protocol. For `/api/premium/*` the server answers 402 with a `PAYMENT-REQUIRED` header, the client retries with a `PAYMENT-SIGNATURE` header, and the server settles through a facilitator. Networks: Base (eip155:8453) and Base Sepolia (eip155:84532), paid in USDC. Prices start at $0.001 per request. See https://github.com/nirholas/crypto-data-aggregator/blob/main/docs/X402_INTEGRATION.md
+
+## Open market endpoints (no key)
+
+Base URL: `https://crypto-data-aggregator.modelcontextprotocol.name`
+
+- `GET /api/market/coins?type=top&limit=100`: ranked coins with price, market cap and volume. `type` is `top` (default) or `list`.
+- `GET /api/market/search?q=bitcoin`: search coins, exchanges and categories.
+- `GET /api/market/compare?ids=bitcoin,ethereum`: side-by-side price, market cap and 24h, 7d and 30d change. `ids` is comma-separated CoinGecko ids.
+- `GET /api/market/history/{coinId}?days=30&interval=daily`: price, market cap and volume series. `days` defaults to 30.
+- `GET /api/market/ohlc/{coinId}?days=30`: candlestick data. `days` defaults to 30.
+- `GET /api/market/snapshot/{coinId}?date=DD-MM-YYYY`: the coin's data on a past date. `date` is required.
+- `GET /api/market/tickers/{coinId}?page=1`: trading pairs.
+- `GET /api/market/social/{coinId}?type=all`: community and developer statistics.
+- `GET /api/market/exchanges?per_page=100&page=1`, `GET /api/market/categories`, `GET /api/market/derivatives`, `GET /api/market/defi`: exchanges, categories, derivatives and global DeFi market figures.
+- `GET /api/health`: health of the news sources.
+
+Coin ids are CoinGecko ids such as `bitcoin` and `ethereum`.
+
+## Keyed v2 endpoints
+
+The OpenAPI 3.1 document is at `/api/v2/openapi.json`. Paths: `/api/v2/coins`, `/api/v2/coin/{id}`, `/api/v2/historical/{id}`, `/api/v2/global`, `/api/v2/defi`, `/api/v2/gas`, `/api/v2/ticker`, `/api/v2/search`, `/api/v2/trending`, `/api/v2/volatility`, `/api/v2/health`, `/api/v2/batch` (POST, up to 10 sub-requests as `{"requests":[{"endpoint":"...","params":{}}]}`), `/api/v2/graphql` and `/api/v2/webhooks`.
+
+Example:
+
+```bash
+curl -H "X-API-Key: $CDA_API_KEY" "https://crypto-data-aggregator.modelcontextprotocol.name/api/v2/coins"
+```
+
+## MCP
+
+- Hosted gateway, streamable HTTP: `https://modelcontextprotocol.name/mcp/crypto-data-aggregator`. Ten tools: get_price, get_market_overview, get_trending, search_coins, get_coin_detail, get_global_stats, get_defi_protocols, get_protocol_detail, get_chain_tvl, get_fear_greed_index.
+- Claude Code: `claude mcp add --transport http crypto-data-aggregator https://modelcontextprotocol.name/mcp/crypto-data-aggregator`
+- Repository `mcp/` directory: a stdio crypto news MCP server (run `cd mcp && npm install`, then `node index.js`; add `--http` for HTTP/SSE). Fourteen news tools: get_crypto_news, search_crypto_news, get_defi_news, get_bitcoin_news, get_breaking_news, get_news_sources, get_api_health, get_trending_topics, get_crypto_stats, analyze_news, get_archive, get_archive_stats, find_original_sources, get_portfolio_news. Set `API_BASE` to point it at another deployment.
+
+## Run it yourself
+
+Requires Node.js 22.20 or newer in the 22 line, or 24.5 or newer.
+
+```bash
+git clone https://github.com/nirholas/crypto-data-aggregator.git
+cd crypto-data-aggregator
+npm install
+npm run dev        # http://localhost:3000
+```
+
+Other scripts: `npm run build`, `npm start`, `npm run lint`, `npm run typecheck`, `npm run test:run`, `npm run format:check`, `npm run check-all`. A `Dockerfile` and `docker-compose.yml` are included. Because the license is proprietary, ask the owner before reusing the code outside the repository terms.
+
+## Pages
+
+Markets `/markets`, DeFi `/defi`, Sentiment `/sentiment`, Trending `/trending`, Portfolio `/portfolio`, Screener `/screener`, Developers `/developers`, Pricing `/pricing`. Localized home pages live at `/{locale}`, for example `/es`.
+
+## Links
+
+- Repository: https://github.com/nirholas/crypto-data-aggregator
+- Sitemap: https://crypto-data-aggregator.modelcontextprotocol.name/sitemap.xml
+- Report a vulnerability: https://github.com/nirholas/crypto-data-aggregator/security/advisories/new
