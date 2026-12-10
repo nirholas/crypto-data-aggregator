@@ -1,8 +1,7 @@
 /**
  * Internationalization (i18n) Tests
  * 
- * Comprehensive tests for translation files, locale configuration,
- * and README translations.
+ * Comprehensive tests for translation files and locale configuration.
  */
 
 import { describe, it, expect, beforeAll } from 'vitest';
@@ -200,75 +199,7 @@ describe('Translation Files', () => {
   });
 });
 
-describe('README Translations', () => {
-  // All locales should have README translations
-  const readmeLocales = ['es', 'fr', 'de', 'pt', 'ja', 'zh-CN', 'zh-TW', 'ko', 'ar', 'ru', 'it', 'nl', 'pl', 'tr', 'vi', 'th', 'id'];
-
-  it('should have main README.md', () => {
-    const filePath = path.join(ROOT_DIR, 'README.md');
-    expect(fs.existsSync(filePath)).toBe(true);
-  });
-
-  readmeLocales.forEach(locale => {
-    describe(`README.${locale}.md`, () => {
-      const filePath = path.join(ROOT_DIR, `README.${locale}.md`);
-
-      it('should exist', () => {
-        expect(fs.existsSync(filePath)).toBe(true);
-      });
-
-      it('should have language selector header', () => {
-        if (fs.existsSync(filePath)) {
-          const content = fs.readFileSync(filePath, 'utf-8');
-          expect(content).toContain('🌐');
-          expect(content).toContain('README.md');
-        }
-      });
-
-      it('should preserve code blocks', () => {
-        if (fs.existsSync(filePath)) {
-          const content = fs.readFileSync(filePath, 'utf-8');
-          // Check for common code patterns that should be preserved
-          expect(content).toContain('```');
-          expect(content).toContain('curl');
-        }
-      });
-
-      it('should preserve URLs', () => {
-        if (fs.existsSync(filePath)) {
-          const content = fs.readFileSync(filePath, 'utf-8');
-          expect(content).toContain('https://crypto-data-aggregator.modelcontextprotocol.name');
-          expect(content).toContain('github.com/nirholas/free-crypto-news');
-        }
-      });
-
-      it('should have reasonable length (not empty or truncated)', () => {
-        if (fs.existsSync(filePath)) {
-          const content = fs.readFileSync(filePath, 'utf-8');
-          // README should be at least 6KB (translations may be more compact)
-          expect(content.length).toBeGreaterThan(6000);
-        }
-      });
-    });
-  });
-});
-
 describe('i18n Integration', () => {
-  it('should have consistent locale codes across messages and READMEs', () => {
-    const messageLocales = fs.readdirSync(MESSAGES_DIR)
-      .filter(f => f.endsWith('.json'))
-      .map(f => f.replace('.json', ''));
-
-    const readmeLocales = fs.readdirSync(ROOT_DIR)
-      .filter(f => f.startsWith('README.') && f.endsWith('.md') && f !== 'README.md')
-      .map(f => f.replace('README.', '').replace('.md', ''));
-
-    // All README locales should have corresponding message files
-    readmeLocales.forEach(locale => {
-      expect(messageLocales).toContain(locale);
-    });
-  });
-
   it('should have .i18nrc.js configuration file', () => {
     const configPath = path.join(ROOT_DIR, '.i18nrc.js');
     expect(fs.existsSync(configPath)).toBe(true);

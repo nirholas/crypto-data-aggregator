@@ -137,29 +137,12 @@ sync_scripts() {
     fi
 }
 
-sync_readmes() {
-    echo -e "${GREEN}📄 Syncing translated READMEs...${NC}"
-    
-    for readme in "$TEMP_DIR"/README.*.md; do
-        if [ -f "$readme" ]; then
-            filename=$(basename "$readme")
-            if [ ! -f "$filename" ]; then
-                cp "$readme" ./
-                echo -e "  ${GREEN}✓${NC} Copied $filename (new)"
-            else
-                echo -e "  ${YELLOW}○${NC} Skipped $filename (exists)"
-            fi
-        fi
-    done
-}
-
 sync_all() {
     sync_i18n
     sync_components
     sync_lib
     sync_tests
     sync_scripts
-    sync_readmes
 }
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -176,7 +159,6 @@ show_help() {
     echo "  lib         Sync FCN-unique lib utilities"
     echo "  tests       Sync test files"
     echo "  scripts     Sync i18n scripts"
-    echo "  readmes     Sync translated READMEs"
     echo "  compare     Show differences (dry run)"
     echo "  help        Show this help"
     echo ""
@@ -221,8 +203,7 @@ case "${1:-help}" in
         sync_scripts
         ;;
     readmes)
-        sync_readmes
-        ;;
+            ;;
     compare)
         compare_repos
         ;;

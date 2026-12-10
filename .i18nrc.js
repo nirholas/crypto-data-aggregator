@@ -60,7 +60,6 @@ module.exports = {
   // Translation file paths
   translationFiles: {
     ui: 'messages/{locale}.json',
-    readme: 'README.{locale}.md',
   },
 
   // AI translation settings
