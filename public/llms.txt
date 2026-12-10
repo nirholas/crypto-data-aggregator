@@ -2,7 +2,7 @@
 
 > Crypto Data Aggregator is a Next.js web app and REST API that serves real-time cryptocurrency prices, DeFi analytics, crypto news, market sentiment, portfolio tracking and price alerts, with an MCP server for AI agents. Market data comes from public sources such as CoinGecko and DeFiLlama. The source is proprietary, all rights reserved (see the LICENSE file in the repository); the hosted site and API are open to use under the access rules below.
 
-Access rules: `/api/market/*` and `/api/health` need no key. `/api/v1/*` and `/api/v2/*` need an API key (`X-API-Key` header or `api_key` query parameter); a free key (100 requests per day) comes from `POST /api/register`, and paid tiers raise the limit. `/api/premium/*` accepts an API key or x402 payment in USDC on Base (eip155:8453) or Base Sepolia (eip155:84532).
+Access rules: `/api/market/*` and `/api/health` need no key. `/api/v1/*` and `/api/v2/*` need an API key (`X-API-Key` header or `api_key` query parameter); a free key (100 requests per day) comes from `POST /api/register`, and paid tiers raise the limit. When an upstream is rate limited or down, data routes answer HTTP 503 with a `Retry-After` header (or the last good value), never an empty 200. `/api/premium/*` accepts an API key or x402 payment in USDC on Base (eip155:8453) or Base Sepolia (eip155:84532).
 
 ## API
 

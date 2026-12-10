@@ -51,7 +51,9 @@ curl "https://crypto-data-aggregator.modelcontextprotocol.name/api/market/search
 curl "https://crypto-data-aggregator.modelcontextprotocol.name/api/market/compare?ids=bitcoin,ethereum"
 ```
 
-Upstream providers rate-limit unauthenticated requests. When CoinGecko answers 429 the market endpoints return HTTP 503 with a `Retry-After` header (or the last good value if one is cached). Set `COINGECKO_API_KEY` to avoid this (see [Environment Variables](#environment-variables)).
+Upstream providers rate-limit unauthenticated requests. When an upstream is rate limiting or down, every data route (`/api/market/*`, `/api/v1/defi`, `/api/v1/export`, `/api/premium/defi/protocols`, `/api/v2/*`, `/api/exchanges`) serves the last good value if one is cached and otherwise answers HTTP 503 with a `Retry-After` header and `Cache-Control: no-store`. It never answers an empty 200. Set `COINGECKO_API_KEY` to avoid the CoinGecko limit (see [Environment Variables](#environment-variables)).
+
+Pages behave the same way: an unknown coin, exchange, category, source or article id answers a real HTTP 404, and a page that cannot load its data because the upstream is limited shows an error state with a **Try again** button instead of an empty table (the empty result is not cached). An upstream that fails or is rate limited never turns a real coin into a 404.
 
 ---
 
@@ -725,6 +727,10 @@ See [docs/X402_INTEGRATION.md](docs/X402_INTEGRATION.md) for complete x402 integ
 
 Data is fetched from public APIs. The main sources are CoinGecko, DeFiLlama and Alternative.me; [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) lists the others (CryptoCompare, Blockchain.com, Messari, CoinGlass, GoPlus Labs, Etherscan, Mempool.space and Blockstream). No upstream key is required for basic usage, but unauthenticated CoinGecko requests are rate limited.
 
+**How upstream calls are made.** CoinGecko goes through one client (`src/lib/market-data.ts`, key header, rate-limit backoff, last good value). Binance, Bybit, Kraken and DefiLlama go through one fetch helper (`src/lib/upstream-fetch.ts`): 10 s timeout, up to 2 retries with exponential backoff, `Retry-After` respected (a short wait is slept through, a long one fails fast and is remembered), and a typed `UpstreamUnavailableError` that routes turn into 503 with `Retry-After`. Two tests (`coingecko-single-client`, `exchange-hosts-single-client`) fail when a file calls those hosts with a bare `fetch`. Hosts not yet on the helper: Etherscan, Alternative.me, Mempool.space, Blockstream, CoinGlass, Messari, CoinCap, CryptoCompare, Coinbase, CoinPaprika, Blockchain.com, OKX, KuCoin, dYdX, Deribit and Hyperliquid.
+
+**Binance and Bybit region note.** Binance and Bybit answer HTTP 451 (or 403) to US-hosted addresses, which includes Google Cloud Run in `us-central1`. The helper recognises this, does not retry, and remembers it for ten minutes. Where another source serves the same data the code falls back: candles and 24h tickers (TradingView history and quotes, the datafeed, backtesting) fall back from Binance to Kraken (USD pairs instead of USDT, the 720 most recent candles, 24h change measured from the 00:00 UTC open, no 3m, 3d or 1M intervals), and perpetual funding and open interest fall back from Binance futures to Bybit. The multi-exchange order book, arbitrage and funding views drop the blocked venue and show the others. Connecting or syncing a Binance or Bybit account has no alternative, so `/api/exchanges` answers 503 with `error: "upstream_region_restricted"` and a message that names the restriction. Run the app from a non-US region if you need those venues.
+
 ### CoinGecko
 
 | Data Type    | Endpoint                   | Rate Limit      |
@@ -742,7 +748,7 @@ Data is fetched from public APIs. The main sources are CoinGecko, DeFiLlama and 
 
 | Data Type | Endpoint          | Rate Limit |
 | --------- | ----------------- | ---------- |
-| Protocols | `/protocols`      | Unlimited  |
+| Protocols | `/protocols`      | Unlimited (429s are answered with 503 and `Retry-After`) |
 | TVL       | `/tvl/{protocol}` | Unlimited  |
 | Chains    | `/chains`         | Unlimited  |
 
@@ -1237,7 +1243,7 @@ Yes. `/api/premium/*` supports the x402 protocol with USDC on Base, from $0.001 
 Run `claude mcp add --transport http crypto-data-aggregator https://modelcontextprotocol.name/mcp/crypto-data-aggregator`. See [MCP servers](#mcp-servers) for other clients and for the local news server.
 
 **Where does the data come from?**
-Mainly CoinGecko, DeFiLlama and Alternative.me, plus the other sources listed in [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md). Upstream providers rate limit anonymous traffic. Set `COINGECKO_API_KEY` (Demo plan) or `COINGECKO_PRO_API_KEY` to send a key. When the upstream is limited, `/api/market/*` serves the last good value if it has one, otherwise it answers HTTP 503 with a `Retry-After` header.
+Mainly CoinGecko, DeFiLlama and Alternative.me, plus the other sources listed in [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md). Upstream providers rate limit anonymous traffic. Set `COINGECKO_API_KEY` (Demo plan) or `COINGECKO_PRO_API_KEY` to send a key. When the upstream is limited, the data routes (`/api/market/*`, `/api/v1/defi`, `/api/v1/export`, `/api/v2/*` and the rest) serve the last good value if they have one, otherwise they answer HTTP 503 with a `Retry-After` header. Binance and Bybit refuse US-hosted servers (HTTP 451), so the Binance legs fall back to Kraken and Bybit or are dropped; see the region note under Data Sources.
 
 **Can I self-host it?**
 Yes, for evaluation and development: `npm install && npm run dev` (Node.js 22.20+ or 24.5+), or the included `Dockerfile`. See [Deployment](#deployment) and the [license](#license).

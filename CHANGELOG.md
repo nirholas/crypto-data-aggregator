@@ -214,6 +214,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+#### Upstream failures, soft 404s and region blocks (Dec 10, 2026)
+- **Real 404s** - `/coin/<unknown>`, unknown exchange, category, source and article ids (with and without a locale prefix) answer HTTP 404 instead of a 200 "not found" page. A rate-limited or failing upstream never turns a real coin into a 404.
+- **No empty 200 on a rate limit** - the remaining `/api/market/*` routes, `/api/v2/*` (with `Retry-After`), `/api/v1/defi`, `/api/v1/export` and `/api/premium/defi/protocols` serve the last good value or answer 503 with `Retry-After` and `no-store`. Pages throw into an error state with a Try again button, and the empty result is not cached.
+- **`src/lib/upstream-fetch.ts`** - one fetch for Binance, Bybit, Kraken and DefiLlama: timeout, bounded backoff, `Retry-After`, region-block detection (HTTP 451), typed `UpstreamUnavailableError`. A test fails on a bare `fetch` to those hosts.
+- **Binance 451 on Cloud Run** - candles and tickers fall back to Kraken, perpetual funding and open interest to Bybit; account sync answers 503 naming the region restriction.
+- **Alert emails** - `getCoinUrl` no longer links to `/coin/<symbol>`; it resolves through the shared symbol map (SNX and ORDI ids corrected) or links to `/markets`.
+
 #### Coin Page "Not Found" Fix (Jan 25, 2026)
 - **`getCoinDetails()`** - Now uses CoinPaprika as fallback when CoinGecko fails
 - **Multi-API Fallback Chain** - CoinGecko → CoinPaprika → Binance → CryptoCompare

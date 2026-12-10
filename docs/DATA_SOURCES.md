@@ -73,9 +73,11 @@ Crypto Data Aggregator fetches data from **13+ free, public APIs**:
 
 **Base URL**: `https://api.coingecko.com/api/v3`
 
-**Authentication**: None required (free tier)
+**Authentication**: Optional. `COINGECKO_API_KEY` (demo plan) is sent as `x-cg-demo-api-key`, `COINGECKO_PRO_API_KEY` as `x-cg-pro-api-key` to `pro-api.coingecko.com` and wins when both are set. Without a key the public tier applies.
 
-**Rate Limits**: ~50 requests/minute
+**Rate Limits**: ~50 requests/minute with a key, lower anonymously. A 429 is served from the last good value when one exists, otherwise as 503 with `Retry-After`.
+
+**Client**: every call goes through `coingeckoGet` in `src/lib/market-data.ts`.
 
 #### Endpoints Used
 
@@ -794,6 +796,29 @@ if (error) {
 ```
 
 ---
+
+## Exchange and DeFiLlama calls
+
+Binance, Bybit, Kraken and DefiLlama are called through `src/lib/upstream-fetch.ts`:
+
+- 10 s timeout per attempt, up to 2 retries with 300 ms, 600 ms, 1.2 s backoff (cap 2 s).
+- A 429 with `Retry-After` of 2 s or less is waited out. A longer one fails fast with `retryAfter` set, and the host is not called again until it has passed.
+- 5xx, timeouts and network errors are retried, then raised as `UpstreamUnavailableError`. Routes answer 503 with `Retry-After` and `Cache-Control: no-store`.
+- HTTP 451 from any host, and 403 from Binance or Bybit, is a region block. It is not retried and is remembered for ten minutes. The error message names the cause.
+- Authenticated account calls in `src/lib/exchange-sync.ts` use `retries: 0`, because a replayed signed request carries a used nonce.
+
+Binance refuses US-hosted regions (Cloud Run `us-central1`), so `src/lib/exchange-fallback.ts` gives the callers a real second source:
+
+| Data | Primary | Fallback | Differences on fallback |
+| ---- | ------- | -------- | ----------------------- |
+| Candles (`fetchCandles`) | Binance `/klines`, USDT pairs | Kraken `/OHLC`, USD pairs | 720 most recent candles, 2h/6h/8h/12h built from 1h, no 3m/3d/1M |
+| 24h ticker (`fetchTicker24h`) | Binance `/ticker/24hr` | Kraken `/Ticker` | change measured from the 00:00 UTC open, USD not USDT |
+| Perpetual funding and open interest (`fetchPerpSnapshots`) | Binance futures | Bybit linear tickers | open interest for every symbol instead of BTC only |
+| Account sync (`/api/exchanges`) | the user's exchange | none | 503 `upstream_region_restricted` |
+
+The order book, arbitrage and funding-rate aggregators query several exchanges in parallel and drop a venue that fails, so a blocked Binance leaves the other venues. `exchange-hosts-single-client.test.ts` fails on a bare `fetch` to these hosts.
+
+Not yet on the helper: Etherscan, Alternative.me, Mempool.space, Blockstream, CoinGlass, Messari, CoinCap, CryptoCompare, Coinbase, CoinPaprika, Blockchain.com, OKX, KuCoin, dYdX, Deribit and Hyperliquid.
 
 ## Rate Limiting
 
