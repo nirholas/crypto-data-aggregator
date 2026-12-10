@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { ArrowsRightLeftIcon, CalculatorIcon } from '@heroicons/react/24/outline';
+import { coingeckoProxyUrl } from '@/lib/coingecko-proxy';
 
 interface Coin {
   id: string;
@@ -32,7 +33,10 @@ export function CryptoCalculator({ coins = [] }: CalculatorProps) {
     async function fetchPrices() {
       try {
         const res = await fetch(
-          'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,tether,binancecoin,solana,ripple,cardano,dogecoin,polkadot,litecoin,chainlink,uniswap,avalanche-2,polygon,cosmos&vs_currencies=usd'
+          coingeckoProxyUrl('simple/price', {
+            ids: 'bitcoin,ethereum,tether,binancecoin,solana,ripple,cardano,dogecoin,polkadot,litecoin,chainlink,uniswap,avalanche-2,polygon,cosmos',
+            vs_currencies: 'usd',
+          })
         );
         if (res.ok) {
           const data = await res.json();

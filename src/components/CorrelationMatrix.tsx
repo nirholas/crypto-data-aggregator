@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { coingeckoProxyUrl } from '@/lib/coingecko-proxy';
 
 interface CoinHistory {
   id: string;
@@ -66,8 +67,10 @@ export function CorrelationMatrix() {
         for (const coinId of TOP_COINS) {
           try {
             const res = await fetch(
-              `https://api.coingecko.com/api/v3/coins/${coinId}/market_chart?vs_currency=usd&days=${timeframe}`,
-              { next: { revalidate: 300 } } // Cache for 5 minutes
+              coingeckoProxyUrl(`coins/${encodeURIComponent(coinId)}/market_chart`, {
+                vs_currency: 'usd',
+                days: timeframe,
+              })
             );
             
             if (res.ok) {

@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { TrendingUp, TrendingDown, Activity, AlertTriangle, Info } from 'lucide-react';
 import { chartColors, colors } from '@/lib/colors';
+import { coingeckoProxyUrl } from '@/lib/coingecko-proxy';
 
 interface CoinVolatility {
   id: string;
@@ -206,7 +207,7 @@ export default function VolatilityAnalysis({
       let btcReturns: number[] = [];
       try {
         const btcRes = await fetch(
-          'https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=30'
+          coingeckoProxyUrl('coins/bitcoin/market_chart', { vs_currency: 'usd', days: 30 })
         );
         if (btcRes.ok) {
           const btcData = await btcRes.json();
@@ -225,7 +226,10 @@ export default function VolatilityAnalysis({
         try {
           // Fetch 30 days of price data
           const res = await fetch(
-            `https://api.coingecko.com/api/v3/coins/${coinId}/market_chart?vs_currency=usd&days=30`
+            coingeckoProxyUrl(`coins/${encodeURIComponent(coinId)}/market_chart`, {
+              vs_currency: 'usd',
+              days: 30,
+            })
           );
           
           if (!res.ok) continue;
@@ -272,7 +276,15 @@ export default function VolatilityAnalysis({
           }
           
           // Get coin info
-          const infoRes = await fetch(`https://api.coingecko.com/api/v3/coins/${coinId}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false`);
+          const infoRes = await fetch(
+            coingeckoProxyUrl(`coins/${encodeURIComponent(coinId)}`, {
+              localization: false,
+              tickers: false,
+              market_data: false,
+              community_data: false,
+              developer_data: false,
+            })
+          );
           let name = coinId;
           let symbol = coinId.toUpperCase();
           if (infoRes.ok) {

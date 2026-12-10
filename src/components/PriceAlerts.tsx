@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { X, Bell, TrendingUp, TrendingDown, AlertTriangle } from 'lucide-react';
+import { coingeckoProxyUrl } from '@/lib/coingecko-proxy';
 
 interface PriceAlert {
   id: string;
@@ -67,8 +68,13 @@ export function PriceAlerts() {
       try {
         const coinIds = [...new Set(alerts.map((a) => a.coin))].join(',');
         const response = await fetch(
-          `https://api.coingecko.com/api/v3/simple/price?ids=${coinIds}&vs_currencies=usd&include_24hr_change=true`
+          coingeckoProxyUrl('simple/price', {
+            ids: coinIds,
+            vs_currencies: 'usd',
+            include_24hr_change: true,
+          })
         );
+        if (!response.ok) return;
         const data: PriceData = await response.json();
         setCurrentPrices(data);
 

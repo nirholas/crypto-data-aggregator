@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { FireIcon, ClockIcon, BoltIcon } from '@heroicons/react/24/outline';
+import { coingeckoProxyUrl } from '@/lib/coingecko-proxy';
 
 interface GasPrice {
   low: number;
@@ -46,7 +47,7 @@ export function GasTracker() {
       try {
         // Fetch ETH price from CoinGecko
         const priceRes = await fetch(
-          'https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd'
+          coingeckoProxyUrl('simple/price', { ids: 'ethereum', vs_currencies: 'usd' })
         );
         if (priceRes.ok) {
           const priceData = await priceRes.json();

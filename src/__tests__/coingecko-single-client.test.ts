@@ -13,25 +13,6 @@ import path from 'path';
 const API_HOST = /(?:pro-)?api\.coingecko\.com/;
 const SHARED_CLIENT = 'src/lib/coingecko.ts';
 
-/** Files not yet migrated. Shrinks to empty as callers move to the shared client. */
-const PENDING: string[] = [
-  'src/app/[locale]/layout.tsx',
-  'src/app/[locale]/predictions/PredictionsDashboard.tsx',
-  'src/app/layout.tsx',
-  'src/components/CorrelationMatrix.tsx',
-  'src/components/CryptoCalculator.tsx',
-  'src/components/CurrencySelector.tsx',
-  'src/components/GasTracker.tsx',
-  'src/components/MarketHeatmap.tsx',
-  'src/components/PriceAlerts.tsx',
-  'src/components/PriceWidget.tsx',
-  'src/components/ResourceHints.tsx',
-  'src/components/SentimentDashboard.tsx',
-  'src/components/SocialBuzz.tsx',
-  'src/components/VolatilityAnalysis.tsx',
-  'src/components/alerts/AlertsProvider.tsx',
-];
-
 const root = process.cwd();
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -54,12 +35,9 @@ const offenders = walk('src')
 
 describe('single CoinGecko client', () => {
   it('has no CoinGecko API host literal outside the shared client', () => {
-    const unexpected = offenders.filter((file) => !PENDING.includes(file));
-    expect(unexpected, `Route these through src/lib/market-data.ts:\n${unexpected.join('\n')}`).toEqual([]);
-  });
-
-  it('keeps the pending list honest', () => {
-    const migrated = PENDING.filter((file) => !offenders.includes(file));
-    expect(migrated, `Remove migrated files from PENDING:\n${migrated.join('\n')}`).toEqual([]);
+    expect(
+      offenders,
+      `Route these through src/lib/market-data.ts (server) or src/lib/coingecko-proxy.ts (browser):\n${offenders.join('\n')}`
+    ).toEqual([]);
   });
 });

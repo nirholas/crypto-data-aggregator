@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { coingeckoProxyUrl } from '@/lib/coingecko-proxy';
 
 /** Dashboard component for price predictions and leaderboards */
 
@@ -73,14 +74,7 @@ export default function PredictionsDashboard() {
   const [createMessage, setCreateMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Current prices for reference
-  const [currentPrices, setCurrentPrices] = useState<Record<string, number>>({
-    bitcoin: 98500,
-    ethereum: 3850,
-    solana: 185,
-    xrp: 2.45,
-    cardano: 0.92,
-    dogecoin: 0.38,
-  });
+  const [currentPrices, setCurrentPrices] = useState<Partial<Record<string, number>>>({});
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -109,21 +103,24 @@ export default function PredictionsDashboard() {
       // Fetch current prices
       try {
         const priceRes = await fetch(
-          'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,ripple,cardano,dogecoin&vs_currencies=usd'
+          coingeckoProxyUrl('simple/price', {
+            ids: 'bitcoin,ethereum,solana,ripple,cardano,dogecoin',
+            vs_currencies: 'usd',
+          })
         );
         if (priceRes.ok) {
           const priceData = await priceRes.json();
           setCurrentPrices({
-            bitcoin: priceData.bitcoin?.usd || 98500,
-            ethereum: priceData.ethereum?.usd || 3850,
-            solana: priceData.solana?.usd || 185,
-            xrp: priceData.ripple?.usd || 2.45,
-            cardano: priceData.cardano?.usd || 0.92,
-            dogecoin: priceData.dogecoin?.usd || 0.38,
+            bitcoin: priceData.bitcoin?.usd,
+            ethereum: priceData.ethereum?.usd,
+            solana: priceData.solana?.usd,
+            xrp: priceData.ripple?.usd,
+            cardano: priceData.cardano?.usd,
+            dogecoin: priceData.dogecoin?.usd,
           });
         }
       } catch {
-        // Use default prices
+        // Reference prices are optional: the form still works without them.
       }
     } catch (err) {
       setError('Failed to load predictions');
@@ -197,7 +194,10 @@ export default function PredictionsDashboard() {
     }
   };
 
-  const formatPrice = (price: number) => {
+  const formatPrice = (price: number | undefined) => {
+    if (price === undefined) {
+      return 'price unavailable';
+    }
     if (price >= 1000) {
       return `$${price.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
     } else if (price >= 1) {
@@ -374,7 +374,7 @@ export default function PredictionsDashboard() {
                     min="0"
                     value={targetPrice}
                     onChange={(e) => setTargetPrice(e.target.value)}
-                    placeholder={currentPrices[asset as keyof typeof currentPrices]?.toString() || '0'}
+                    placeholder={currentPrices[asset]?.toString() || '0'}
                     className="w-full pl-8 pr-4 py-3 bg-gray-900 border border-gray-700 rounded-lg text-white focus:outline-none focus:border-amber-500"
                     required
                   />

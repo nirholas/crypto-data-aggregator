@@ -6,6 +6,7 @@ import {
   ChatBubbleLeftRightIcon,
   FireIcon,
 } from '@heroicons/react/24/outline';
+import { coingeckoProxyUrl } from '@/lib/coingecko-proxy';
 
 interface TrendingCoin {
   id: string;
@@ -41,7 +42,16 @@ async function fetchSocialMetrics(trending: TrendingCoin[]): Promise<SocialMetri
   for (const coin of trending.slice(0, 10)) {
     try {
       // Fetch community data from CoinGecko
-      const res = await fetch(`https://api.coingecko.com/api/v3/coins/${coin.id}?localization=false&tickers=false&market_data=true&community_data=true&developer_data=false&sparkline=false`);
+      const res = await fetch(
+        coingeckoProxyUrl(`coins/${encodeURIComponent(coin.id)}`, {
+          localization: false,
+          tickers: false,
+          market_data: true,
+          community_data: true,
+          developer_data: false,
+          sparkline: false,
+        })
+      );
       
       if (res.ok) {
         const data = await res.json();
@@ -111,7 +121,7 @@ export function SocialBuzz() {
   useEffect(() => {
     async function fetchTrending() {
       try {
-        const res = await fetch('https://api.coingecko.com/api/v3/search/trending');
+        const res = await fetch(coingeckoProxyUrl('search/trending'));
         if (res.ok) {
           const data: TrendingData = await res.json();
           const coins = data.coins.map((c) => c.item);
@@ -266,7 +276,7 @@ export function SocialBuzzWidget() {
   useEffect(() => {
     async function fetchTrending() {
       try {
-        const res = await fetch('https://api.coingecko.com/api/v3/search/trending');
+        const res = await fetch(coingeckoProxyUrl('search/trending'));
         if (res.ok) {
           const data: TrendingData = await res.json();
           setTrending(data.coins.slice(0, 5).map((c) => c.item));

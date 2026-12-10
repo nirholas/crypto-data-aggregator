@@ -19,6 +19,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { coingeckoProxyUrl } from '@/lib/coingecko-proxy';
 
 interface PriceData {
   bitcoin: {
@@ -45,7 +46,11 @@ export default function PriceWidget({ variant = 'compact', className = '' }: Pri
     const fetchPrices = async () => {
       try {
         const response = await fetch(
-          'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true',
+          coingeckoProxyUrl('simple/price', {
+            ids: 'bitcoin,ethereum',
+            vs_currencies: 'usd',
+            include_24hr_change: true,
+          }),
           { cache: 'no-store' }
         );
 

@@ -26,7 +26,6 @@ const DEFAULT_PRECONNECT = [
  * Default domains for DNS prefetch
  */
 const DEFAULT_DNS_PREFETCH = [
-  'https://api.coingecko.com',
   'https://assets.coingecko.com',
   'https://coin-images.coingecko.com',
   'https://api.llama.fi',

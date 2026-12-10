@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { useToast } from '@/components/Toast';
 import { playNotification } from '@/lib/sounds';
+import { coingeckoProxyUrl } from '@/lib/coingecko-proxy';
 
 // Types
 export interface PriceAlert {
@@ -95,7 +96,11 @@ export function AlertsProvider({ children }: AlertsProviderProps) {
     try {
       const coinIds = [...new Set(activeAlerts.map(a => a.coinId))].join(',');
       const response = await fetch(
-        `https://api.coingecko.com/api/v3/simple/price?ids=${coinIds}&vs_currencies=usd&include_24hr_change=true`
+        coingeckoProxyUrl('simple/price', {
+          ids: coinIds,
+          vs_currencies: 'usd',
+          include_24hr_change: true,
+        })
       );
       
       if (!response.ok) return;

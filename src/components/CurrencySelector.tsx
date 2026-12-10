@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { ChevronDownIcon } from '@heroicons/react/24/outline';
+import { coingeckoProxyUrl } from '@/lib/coingecko-proxy';
 
 export type Currency =
   | 'usd'
@@ -85,9 +86,7 @@ export function CurrencyProvider({ children }: CurrencyProviderProps) {
   useEffect(() => {
     async function fetchRates() {
       try {
-        const res = await fetch('https://api.coingecko.com/api/v3/exchange_rates', {
-          next: { revalidate: 300 },
-        });
+        const res = await fetch(coingeckoProxyUrl('exchange_rates'));
         if (res.ok) {
           const data = await res.json();
           const btcRates = data.rates;

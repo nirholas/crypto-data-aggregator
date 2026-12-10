@@ -25,6 +25,7 @@ import {
   AlertTriangle,
   Zap,
 } from 'lucide-react';
+import { coingeckoProxyUrl } from '@/lib/coingecko-proxy';
 
 // Types
 interface SentimentData {
@@ -390,7 +391,7 @@ export function SentimentDashboard({
         }
         
         // Fetch trending coins from CoinGecko
-        const trendingRes = await fetch('https://api.coingecko.com/api/v3/search/trending');
+        const trendingRes = await fetch(coingeckoProxyUrl('search/trending'));
         const trendingCoins: string[] = [];
         
         if (trendingRes.ok) {
@@ -405,7 +406,13 @@ export function SentimentDashboard({
         for (const coinId of coinsToFetch) {
           try {
             const res = await fetch(
-              `https://api.coingecko.com/api/v3/coins/${coinId}?localization=false&tickers=false&market_data=true&community_data=true&developer_data=false`
+              coingeckoProxyUrl(`coins/${encodeURIComponent(coinId)}`, {
+                localization: false,
+                tickers: false,
+                market_data: true,
+                community_data: true,
+                developer_data: false,
+              })
             );
             
             if (res.ok) {
