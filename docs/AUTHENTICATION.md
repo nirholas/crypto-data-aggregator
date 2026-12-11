@@ -66,6 +66,10 @@ curl "https://crypto-data-aggregator.modelcontextprotocol.name/api/v1/coins?api_
 | **Pro**        | 10,000 requests/day | $29/month | All endpoints, historical data, webhooks |
 | **Enterprise** | Unlimited           | $99/month | Dedicated support, SLA, custom endpoints |
 
+A key's tier is what was paid for it. Keys from `/developers` (`POST /api/register`) start Free and become Pro
+only through a settled `POST /api/upgrade` payment. Keys bought with `POST /api/premium/api-keys` cost $0.001 and
+are always Free tier: that route refuses Pro and Enterprise permissions (403) and caps the daily limit at 100.
+
 #### Key Prefixes
 
 Keys are prefixed to indicate tier:

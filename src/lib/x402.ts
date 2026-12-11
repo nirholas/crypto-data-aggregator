@@ -382,6 +382,7 @@ export async function verifyX402Payment(
 import { get, scan, isPersistentStorage } from '@/lib/storage';
 import { validateApiKey } from '@/lib/api-keys';
 import { isTrustedInternalCall } from '@/lib/internal-call';
+import { PER_CALL_KEY_DAILY_LIMIT, PER_CALL_KEY_TIER } from '@/lib/x402/pricing';
 
 // API Key interface for lookup
 interface StoredAPIKey {
@@ -423,7 +424,9 @@ async function findPremiumStoreKey(apiKey: string): Promise<StoredAPIKey | null>
  *
  * Only keys that were actually issued are honoured: keys from the key service
  * (hashed in KV) and keys created through /api/premium/api-keys. A key is never
- * given a tier from its prefix alone, so an invented "ent_..." key is refused.
+ * given a tier from its prefix alone, so an invented "ent_..." key is refused,
+ * and a key bought through /api/premium/api-keys is always Free tier, the tier
+ * its $0.001 price pays for.
  */
 export async function checkApiKey(
   request: NextRequest
@@ -457,14 +460,13 @@ export async function checkApiKey(
     try {
       const keyData = await findPremiumStoreKey(apiKey);
       if (keyData && keyData.active && new Date(keyData.expiresAt) > new Date()) {
-        // Determine tier based on permissions
-        const tier: ApiTier = keyData.permissions.includes('market:premium')
-          ? 'enterprise'
-          : keyData.permissions.includes('ai:analyze')
-            ? 'pro'
-            : 'free';
-
-        const remaining = Math.max(0, keyData.rateLimit - keyData.usageToday);
+        // These keys settled one $0.001 call, so they are Free-tier keys. The
+        // tier comes from what was paid, never from the permissions or rate
+        // limit on the record (keys issued before this rule asked for
+        // market:premium and got Enterprise).
+        const tier: ApiTier = PER_CALL_KEY_TIER;
+        const dailyLimit = Math.min(keyData.rateLimit, PER_CALL_KEY_DAILY_LIMIT);
+        const remaining = Math.max(0, dailyLimit - keyData.usageToday);
 
         apiKeyCache.set(apiKey, { tier, remaining, expiresAt: Date.now() + CACHE_TTL });
 

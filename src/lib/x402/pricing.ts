@@ -124,6 +124,23 @@ export const API_TIERS: Record<string, TierConfig> = {
 
 export type ApiTier = keyof typeof API_TIERS;
 
+/**
+ * Tier of a key bought through POST /api/premium/api-keys.
+ *
+ * That route settles one basic premium call ($0.001), far below Pro
+ * ($29/month, bought with POST /api/upgrade) or Enterprise ($99/month,
+ * through sales). So a key bought there is a Free-tier key: it may only carry
+ * Free-tier permissions, and it is held to the Free daily limit whatever
+ * permissions or rate limit its record says.
+ */
+export const PER_CALL_KEY_TIER = 'free' as const;
+
+/** Permissions a key bought through POST /api/premium/api-keys may carry. */
+export const PER_CALL_KEY_PERMISSIONS: readonly string[] = API_TIERS[PER_CALL_KEY_TIER].permissions;
+
+/** Daily request ceiling of a key bought through POST /api/premium/api-keys. */
+export const PER_CALL_KEY_DAILY_LIMIT: number = API_TIERS[PER_CALL_KEY_TIER].requestsPerDay;
+
 // =============================================================================
 // ENDPOINT METADATA
 // =============================================================================

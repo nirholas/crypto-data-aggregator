@@ -1917,6 +1917,25 @@ and returns `201`:
 `GET/POST /api/premium/api-keys` list and create API keys for the calling wallet only (the pass owner, or the
 signer of the request's x402 payment), up to 10 per wallet.
 
+A key bought here costs one basic call ($0.001, or a pass request), so it is a **Free-tier key**:
+
+- `permissions` may only hold Free-tier scopes: `market:read`, `trending:read`, `search:read` (default `["market:read"]`).
+  Any other valid permission (for example `market:premium`, `ai:analyze`, `export:json`) is refused with `403`
+  `Permission requires a paid tier` and no key is created. Unknown permission names get `400`.
+- `rateLimit` is capped at the Free tier's 100 requests/day (default 100).
+- When the key is presented (`X-API-Key`), it gets the Free tier whatever its record says. Pro ($29/month, 10,000
+  requests/day) is bought by upgrading a registered key with `POST /api/upgrade`; Enterprise ($99/month) is arranged
+  through sales.
+
+```json
+{
+  "error": "Permission requires a paid tier",
+  "message": "market:premium is not part of the Free tier. A key bought here costs $0.001 and may carry: market:read, trending:read, search:read. ...",
+  "allowedPermissions": ["market:read", "trending:read", "search:read"],
+  "upgrade": "/api/upgrade"
+}
+```
+
 ---
 
 ### Premium Error Responses

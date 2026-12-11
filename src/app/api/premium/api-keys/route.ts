@@ -7,10 +7,12 @@
  * - Generate new API keys
  * - List the caller's own keys (the wallet proven by its access pass or by the
  *   x402 payment for this request); nobody sees another wallet's keys
- * - Set rate limits and permissions
- * - Revoke keys
+ * - Set rate limits and permissions within the Free tier
  *
- * Price: $1.00 per month for API access
+ * Price: one basic premium call ($0.001) per request, or an access pass. A key
+ * bought here is a Free-tier key (100 requests/day, Free-tier permissions):
+ * Pro is bought with POST /api/upgrade and Enterprise through sales, so a
+ * request for a Pro or Enterprise permission is refused with 403.
  *
  * @module api/premium/api-keys
  */
@@ -21,6 +23,11 @@ import { x402Server, getRouteConfig } from '@/lib/x402-server';
 import { get, set, del, scan, isPersistentStorage } from '@/lib/storage';
 import { API_KEY_ALPHABET, randomString } from '@/lib/secure-random';
 import { getVerifiedCaller, withPremiumPass } from '@/lib/premium-pass';
+import {
+  PER_CALL_KEY_DAILY_LIMIT,
+  PER_CALL_KEY_PERMISSIONS,
+  PER_CALL_KEY_TIER,
+} from '@/lib/x402/pricing';
 
 export const runtime = 'nodejs';
 
@@ -30,6 +37,8 @@ interface APIKey {
   owner: string;
   key: string;
   name: string;
+  /** Tier the key's price pays for; always Free for keys bought here */
+  tier: typeof PER_CALL_KEY_TIER;
   permissions: string[];
   rateLimit: number;
   usageToday: number;
@@ -158,6 +167,8 @@ async function getKeysOwnedBy(owner: string): Promise<APIKey[]> {
  */
 const AVAILABLE_PERMISSIONS = [
   'market:read',
+  'trending:read',
+  'search:read',
   'market:premium',
   'defi:read',
   'defi:premium',
@@ -190,8 +201,8 @@ async function handleGet(owner: string): Promise<NextResponse<APIKeysResponse>> 
     limits: {
       maxKeys: MAX_KEYS_PER_WALLET,
       currentKeys: keys.length,
-      defaultRateLimit: 1000,
-      maxRateLimit: 10000,
+      defaultRateLimit: PER_CALL_KEY_DAILY_LIMIT,
+      maxRateLimit: PER_CALL_KEY_DAILY_LIMIT,
     },
     premium: true,
     metadata: {
@@ -221,7 +232,7 @@ async function handlePost(
     );
   }
 
-  const { name, permissions = ['market:read'], rateLimit = 1000 } = body;
+  const { name, permissions = ['market:read'], rateLimit = PER_CALL_KEY_DAILY_LIMIT } = body;
 
   if (!name || name.length < 3 || name.length > 50) {
     return NextResponse.json(
@@ -231,6 +242,12 @@ async function handlePost(
   }
 
   // Validate permissions
+  if (!Array.isArray(permissions) || permissions.some((p) => typeof p !== 'string')) {
+    return NextResponse.json(
+      { error: 'Invalid permissions', message: 'permissions must be an array of permission names' },
+      { status: 400 }
+    );
+  }
   const invalidPerms = permissions.filter((p) => !AVAILABLE_PERMISSIONS.includes(p));
   if (invalidPerms.length > 0) {
     return NextResponse.json(
@@ -239,6 +256,25 @@ async function handlePost(
         message: `Invalid: ${invalidPerms.join(', ')}. Valid: ${AVAILABLE_PERMISSIONS.join(', ')}`,
       },
       { status: 400 }
+    );
+  }
+
+  // A key bought here settled $0.001, so it carries Free-tier permissions only
+  const aboveTier = permissions.filter((p) => !PER_CALL_KEY_PERMISSIONS.includes(p));
+  if (aboveTier.length > 0) {
+    return NextResponse.json(
+      {
+        error: 'Permission requires a paid tier',
+        message:
+          `${aboveTier.join(', ')} ${aboveTier.length === 1 ? 'is' : 'are'} not part of the Free tier. ` +
+          `A key bought here costs $0.001 and may carry: ${PER_CALL_KEY_PERMISSIONS.join(', ')}. ` +
+          'For Pro ($29/month, 10,000 requests/day) register a key with POST /api/register and ' +
+          'upgrade it with POST /api/upgrade; Enterprise ($99/month) is arranged through sales. ' +
+          'Or pay per request with x402, which needs no key.',
+        allowedPermissions: [...PER_CALL_KEY_PERMISSIONS],
+        upgrade: '/api/upgrade',
+      },
+      { status: 403 }
     );
   }
 
@@ -254,8 +290,11 @@ async function handlePost(
     );
   }
 
-  // Validate rate limit
-  const validatedRateLimit = Math.min(Math.max(100, rateLimit), 10000);
+  // Daily limit: at most what the Free tier allows
+  const validatedRateLimit =
+    typeof rateLimit === 'number' && Number.isFinite(rateLimit)
+      ? Math.min(Math.max(1, Math.floor(rateLimit)), PER_CALL_KEY_DAILY_LIMIT)
+      : PER_CALL_KEY_DAILY_LIMIT;
 
   // Generate new key
   const now = new Date();
@@ -267,6 +306,7 @@ async function handlePost(
     owner,
     key: generateAPIKey(),
     name,
+    tier: PER_CALL_KEY_TIER,
     permissions,
     rateLimit: validatedRateLimit,
     usageToday: 0,
@@ -341,8 +381,8 @@ export const GET = withPremiumPass(
  * Request body:
  * {
  *   "name": "My Trading Bot",
- *   "permissions": ["market:read", "market:premium", "ai:analyze"],
- *   "rateLimit": 5000
+ *   "permissions": ["market:read", "trending:read"],
+ *   "rateLimit": 100
  * }
  *
  * @example

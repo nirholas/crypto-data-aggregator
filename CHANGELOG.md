@@ -214,6 +214,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+#### API keys carry only the tier they paid for (Dec 11, 2026)
+- **No Enterprise for $0.001** - a key bought with `POST /api/premium/api-keys` (one $0.001 call) is a Free-tier key. Before, asking for `market:premium` gave it the unlimited Enterprise tier ($99/month) and `ai:analyze` gave it Pro ($29/month). The tier now comes from the price paid, never from the requested permissions, so keys issued before this fix are held to the Free tier too.
+- **Free-tier permissions only** - the route answers 403 `Permission requires a paid tier` for any permission outside the Free tier (`market:read`, `trending:read`, `search:read`) and stores nothing. The daily limit is capped at the Free tier's 100 requests. Pro stays on `POST /api/upgrade`.
+
 #### Premium access passes (Dec 10, 2026)
 - **Passes work** - a pass bought with `POST /api/premium/pass/{hour|day|week}` now unlocks every `/api/premium/*` route. Before, only an unused middleware file read passes, so buyers paid for nothing.
 - **Token, not a header** - the purchase returns a bearer token (`Authorization: Bearer cdapass_...` or `X-Pass-Token`), issued to whoever presented the settled payment, and the pass belongs to the settled payer. An `X-Wallet-Address` header no longer unlocks anything.
