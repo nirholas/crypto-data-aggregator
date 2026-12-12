@@ -146,7 +146,7 @@
     "postcss": "^8.4.31",
     "prettier": "^3.8.1",
     "tailwindcss": "^4.1.18",
-    "typescript": "^5.0.0",
+    "typescript": "^7.0.2",
     "vitest": "^4.1.11"
   },
   "engines": {
