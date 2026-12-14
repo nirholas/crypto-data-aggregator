@@ -96,7 +96,7 @@
     "lint": "eslint src --ext ts"
   },
   "devDependencies": {
-    "@types/node": "^20.0.0",
+    "@types/node": "^26.6.12",
     "@types/vscode": "^1.146.0",
     "typescript": "^7.0.2"
   },
