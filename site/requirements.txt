@@ -8,5 +8,5 @@ mkdocs-git-revision-date-localized-plugin>=1.8.0
 mkdocs-glightbox>=0.5.3
 
 # Image processing (optional, for social cards)
-pillow>=10.0.0
+pillow>=13.0.0
 cairosvg>=2.9.1
