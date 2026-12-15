@@ -5,6 +5,7 @@
 
 import Link from 'next/link';
 import { NewsletterForm } from './NewsletterForm';
+import { GpcStatus } from './GpcStatus';
 
 export default function Footer() {
   return (
@@ -296,6 +297,7 @@ export default function Footer() {
               </a>
             </span>
           </p>
+          <GpcStatus className="text-text-muted text-xs" />
           <div className="flex items-center gap-4 text-sm text-text-muted">
             <Link
               href="/install"
