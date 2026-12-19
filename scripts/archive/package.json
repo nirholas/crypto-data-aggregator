@@ -15,9 +15,9 @@
     "node": ">=18.0.0"
   },
   "dependencies": {
-    "xactions": "^1.0.0"
+    "xactions": "^5.0.0"
   },
   "optionalDependencies": {
-    "xactions": "^1.0.0"
+    "xactions": "^5.0.0"
   }
 }
